@@ -1,4 +1,4 @@
-package com.techlab.productos;
+package com.techlab.model;
 
 import java.math.BigDecimal;
 

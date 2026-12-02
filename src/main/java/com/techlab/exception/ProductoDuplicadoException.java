@@ -1,4 +1,4 @@
-package com.techlab.excepciones;
+package com.techlab.exception;
 
 import java.io.Serial;
 

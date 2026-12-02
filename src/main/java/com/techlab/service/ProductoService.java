@@ -1,4 +1,4 @@
-package com.techlab.productos;
+package com.techlab.service;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -7,8 +7,10 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.techlab.excepciones.ProductoDuplicadoException;
-import com.techlab.excepciones.ProductoNoEncontradoException;
+import com.techlab.exception.ProductoDuplicadoException;
+import com.techlab.exception.ProductoNoEncontradoException;
+import com.techlab.model.Producto;
+import com.techlab.repository.ProductoRepository;
 
 import lombok.RequiredArgsConstructor;
 

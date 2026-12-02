@@ -8,9 +8,9 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
-import com.techlab.excepciones.NegocioException;
-import com.techlab.productos.Producto;
-import com.techlab.productos.ProductoService;
+import com.techlab.exception.NegocioException;
+import com.techlab.model.Producto;
+import com.techlab.service.ProductoService;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
