@@ -23,9 +23,14 @@ import com.techlab.dto.ProductoResponse;
 import com.techlab.dto.ValorInventarioResponse;
 import com.techlab.service.ProductoService;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
+@Tag(name = "Productos", description = "Catálogo de productos: consultas, alta, modificación y baja")
 @RestController
 @RequestMapping("/productos")
 @RequiredArgsConstructor
@@ -33,37 +38,55 @@ public class ProductoController {
 
     private final ProductoService productoService;
 
-    /** Lista todos los productos o, si llega el parámetro nombre, los que lo contienen. */
+    @Operation(summary = "Lista los productos",
+            description = "Ordenados por nombre. Con el parámetro nombre, solo los que lo contienen "
+                    + "(sin distinguir mayúsculas ni acentos).")
     @GetMapping
-    public List<ProductoResponse> listar(@RequestParam(required = false) String nombre) {
+    public List<ProductoResponse> listar(
+            @Parameter(description = "Texto a buscar en el nombre", example = "tecla")
+            @RequestParam(required = false) String nombre) {
         if (nombre == null || nombre.isBlank()) {
             return productoService.listar();
         }
         return productoService.buscarPorNombre(nombre.strip());
     }
 
-    /** Productos de una categoría. Si la categoría no tiene productos (o no existe), devuelve []. */
+    @Operation(summary = "Lista los productos de una categoría",
+            description = "Por el nombre de la categoría. Si no tiene productos o no existe, devuelve una lista vacía.")
     @GetMapping("/categoria/{categoria}")
-    public List<ProductoResponse> listarPorCategoria(@PathVariable String categoria) {
+    public List<ProductoResponse> listarPorCategoria(
+            @Parameter(description = "Nombre de la categoría", example = "Periféricos")
+            @PathVariable String categoria) {
         return productoService.listarPorCategoria(categoria);
     }
 
-    /** Listado plano: cada producto con el nombre de su categoría (consulta JPQL con DTO). */
+    @Operation(summary = "Lista los productos con el nombre de su categoría",
+            description = "Listado plano armado con una consulta JPQL.")
     @GetMapping("/con-categoria")
     public List<ProductoConCategoria> listarConCategoria() {
         return productoService.listarConCategoria();
     }
 
+    @Operation(summary = "Calcula el valor total del inventario", description = "Suma de precio × stock de todos los productos.")
     @GetMapping("/valor-inventario")
     public ValorInventarioResponse calcularValorInventario() {
         return productoService.calcularValorInventario();
     }
 
+    @Operation(summary = "Busca un producto por su ID")
+    @ApiResponse(responseCode = "200", description = "Producto encontrado")
+    @ApiResponse(responseCode = "400", description = "El ID no es un número")
+    @ApiResponse(responseCode = "404", description = "El producto no existe")
     @GetMapping("/{id}")
     public ProductoResponse buscarPorId(@PathVariable Long id) {
         return productoService.buscarPorId(id);
     }
 
+    @Operation(summary = "Crea un producto")
+    @ApiResponse(responseCode = "201", description = "Producto creado; el header Location tiene su URL")
+    @ApiResponse(responseCode = "400", description = "Datos inválidos")
+    @ApiResponse(responseCode = "404", description = "La categoría no existe")
+    @ApiResponse(responseCode = "409", description = "Ya existe un producto con ese nombre")
     @PostMapping
     public ResponseEntity<ProductoResponse> crear(@Valid @RequestBody ProductoRequest datos) {
         ProductoResponse creado = productoService.crear(datos);
@@ -74,11 +97,20 @@ public class ProductoController {
         return ResponseEntity.created(ubicacion).body(creado);
     }
 
+    @Operation(summary = "Actualiza un producto")
+    @ApiResponse(responseCode = "200", description = "Producto actualizado")
+    @ApiResponse(responseCode = "400", description = "Datos inválidos")
+    @ApiResponse(responseCode = "404", description = "El producto o la categoría no existen")
+    @ApiResponse(responseCode = "409", description = "Ya existe otro producto con ese nombre")
     @PutMapping("/{id}")
     public ProductoResponse actualizar(@PathVariable Long id, @Valid @RequestBody ProductoRequest datos) {
         return productoService.actualizar(id, datos);
     }
 
+    @Operation(summary = "Elimina un producto")
+    @ApiResponse(responseCode = "204", description = "Producto eliminado")
+    @ApiResponse(responseCode = "404", description = "El producto no existe")
+    @ApiResponse(responseCode = "409", description = "El producto figura en pedidos y no se puede eliminar")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void eliminar(@PathVariable Long id) {

@@ -7,7 +7,13 @@ import java.util.List;
 import com.techlab.model.EstadoPedido;
 import com.techlab.model.Pedido;
 
-public record PedidoResponse(Long id, LocalDateTime fecha, EstadoPedido estado, BigDecimal total,
+import io.swagger.v3.oas.annotations.media.Schema;
+
+public record PedidoResponse(
+        @Schema(example = "1") Long id,
+        @Schema(example = "2026-12-03T19:45:00") LocalDateTime fecha,
+        EstadoPedido estado,
+        @Schema(description = "Suma de los subtotales de las líneas", example = "30001.00") BigDecimal total,
         List<LineaPedidoResponse> lineas) {
 
     public static PedidoResponse desde(Pedido pedido) {

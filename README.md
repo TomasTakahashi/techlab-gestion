@@ -11,6 +11,7 @@ Proyecto final del curso **Java Back-End** de Talento Tech. La versión de conso
 - Hibernate 7
 - MySQL 9.7, en un contenedor de Docker
 - Flyway, para las migraciones de la base de datos
+- springdoc-openapi, para la documentación interactiva de la API (Swagger UI)
 - Lombok
 - Maven Wrapper (no hace falta instalar Maven)
 - Testcontainers, para los tests de integración
@@ -55,7 +56,8 @@ La API acepta peticiones de ese origen (CORS). Para usar otro, se define la vari
 
 ### 4. Probar los endpoints
 
-`pruebas.http` tiene todas las peticiones, incluidos los casos de error, listas para ejecutar con la extensión **REST Client** de VS Code.
+- **Swagger UI:** en **http://localhost:8080/swagger-ui.html** está la documentación interactiva. Muestra cada endpoint con sus parámetros, el JSON de ejemplo y los códigos de respuesta, y con **Try it out** se puede ejecutar desde el navegador. La descripción OpenAPI en JSON está en `/v3/api-docs`.
+- **REST Client:** `pruebas.http` tiene todas las peticiones, incluidos los casos de error, listas para ejecutar con la extensión **REST Client** de VS Code.
 
 ## Tests
 
@@ -66,6 +68,8 @@ La API acepta peticiones de ese origen (CORS). Para usar otro, se define la vari
 Testcontainers levanta un MySQL 9.7 temporal, aplica las migraciones y verifica que la aplicación arranque contra esa base. Necesita Docker.
 
 ## Endpoints
+
+Resumen de los endpoints. Los ejemplos de cada uno y los formatos de los datos están en Swagger UI.
 
 ### Productos
 
@@ -130,7 +134,7 @@ Todos los errores usan el formato estándar **Problem Details** (RFC 9457). Si e
 
 ```
 src/main/java/com/techlab/
-├── config/       Configuración de CORS
+├── config/       Configuración de CORS y de la documentación OpenAPI
 ├── controller/   Endpoints REST: reciben y devuelven DTOs
 ├── dto/          Lo que entra y sale de la API (records)
 ├── exception/    Excepciones de negocio y manejador global de errores
@@ -178,7 +182,8 @@ Una migración que ya se ejecutó no se modifica: cada cambio se agrega en una v
 - **Consultas eficientes.**
   - `@EntityGraph` trae las relaciones necesarias en una sola consulta, en lugar de una consulta extra por cada producto.
   - `spring.jpa.open-in-view=false` mantiene el acceso a la base dentro de la capa de servicio.
-- **Configuración externa.** La conexión a la base y los orígenes de CORS se pueden cambiar con variables de entorno, sin modificar el código.
+- **Configuración externa.** La conexión a la base, los orígenes de CORS y la publicación de Swagger (`SWAGGER_HABILITADO`) se pueden cambiar con variables de entorno, sin modificar el código.
+- **Documentación generada a partir del código.** Swagger se arma a partir de los controllers y los DTOs, así que no queda desactualizada. Las anotaciones agregan descripciones, ejemplos y los códigos de error de cada endpoint, con el formato Problem Details.
 - **Lombok** genera getters, constructores y `toString`. En las entidades no se usa `@Data`, para no generar setters sin validación ni `equals`/`hashCode` inadecuados para JPA.
 
 ## Autor
