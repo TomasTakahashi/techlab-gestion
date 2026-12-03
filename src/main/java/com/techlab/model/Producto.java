@@ -2,6 +2,8 @@ package com.techlab.model;
 
 import java.math.BigDecimal;
 
+import com.techlab.exception.StockInsuficienteException;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -10,6 +12,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -38,6 +41,9 @@ public class Producto {
     @ToString.Exclude
     private Categoria categoria;
 
+    @Version
+    private long version;
+
     public Producto(String nombre, BigDecimal precio, int stock, Categoria categoria) {
         this.nombre = validarNombre(nombre);
         this.precio = validarPrecio(precio);
@@ -59,6 +65,21 @@ public class Producto {
 
     public void setCategoria(Categoria categoria) {
         this.categoria = validarCategoria(categoria);
+    }
+
+    /** Descuenta unidades vendidas; falla si no alcanza el stock disponible. */
+    public void descontarStock(int cantidad) {
+        validarCantidad(cantidad);
+        if (cantidad > stock) {
+            throw new StockInsuficienteException(nombre, stock, cantidad);
+        }
+        stock -= cantidad;
+    }
+
+    private static void validarCantidad(int cantidad) {
+        if (cantidad <= 0) {
+            throw new IllegalArgumentException("La cantidad debe ser mayor que cero");
+        }
     }
 
     private static String validarNombre(String nombre) {

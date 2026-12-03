@@ -130,3 +130,83 @@ Content-Type: application/json
 
 ### Listar categorías -> 200
 GET {{base}}/categorias
+
+########## Pedidos ##########
+
+### Crear un producto para los pedidos (nombre único en cada ejecución) -> 201
+# @name productoPedido
+POST {{base}}/productos
+Content-Type: application/json
+
+{
+  "nombre": "Mouse gamer {{$timestamp}}",
+  "precio": 15000,
+  "stock": 5,
+  "categoriaId": 5
+}
+
+### Crear un pedido: descuenta 2 unidades del stock -> 201 con el header Location
+# @name crearPedido
+POST {{base}}/pedidos
+Content-Type: application/json
+
+{
+  "items": [
+    { "productoId": {{productoPedido.response.body.$.id}}, "cantidad": 2 }
+  ]
+}
+
+### Ver el pedido creado -> 200
+GET {{base}}/pedidos/{{crearPedido.response.body.$.id}}
+
+### Listar pedidos (el más reciente primero) -> 200
+GET {{base}}/pedidos
+
+### El stock del producto bajó de 5 a 3 -> 200
+GET {{base}}/productos/{{productoPedido.response.body.$.id}}
+
+########## Pedidos: errores ##########
+
+### Más unidades que el stock disponible -> 400 (no se descuenta nada)
+POST {{base}}/pedidos
+Content-Type: application/json
+
+{
+  "items": [
+    { "productoId": {{productoPedido.response.body.$.id}}, "cantidad": 100 }
+  ]
+}
+
+### Producto inexistente -> 404
+POST {{base}}/pedidos
+Content-Type: application/json
+
+{
+  "items": [
+    { "productoId": 9999, "cantidad": 1 }
+  ]
+}
+
+### Producto repetido en el mismo pedido -> 400
+POST {{base}}/pedidos
+Content-Type: application/json
+
+{
+  "items": [
+    { "productoId": {{productoPedido.response.body.$.id}}, "cantidad": 1 },
+    { "productoId": {{productoPedido.response.body.$.id}}, "cantidad": 1 }
+  ]
+}
+
+### Pedido vacío o cantidad inválida -> 400
+POST {{base}}/pedidos
+Content-Type: application/json
+
+{
+  "items": [
+    { "productoId": {{productoPedido.response.body.$.id}}, "cantidad": 0 }
+  ]
+}
+
+### Pedido inexistente -> 404
+GET {{base}}/pedidos/9999

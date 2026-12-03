@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import org.springframework.beans.TypeMismatchException;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -59,6 +60,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         log.warn("Restricción de integridad violada: {}", ex.getMostSpecificCause().getMessage());
         return problema(HttpStatus.CONFLICT, "Conflicto",
                 "La operación entra en conflicto con datos existentes");
+    }
+
+    /**
+     * Otra operación modificó o bloqueó los mismos datos al mismo tiempo (control de versión
+     * con @Version o bloqueo de filas). No se guardó nada: el cliente puede reintentar.
+     */
+    @ExceptionHandler(ConcurrencyFailureException.class)
+    public ProblemDetail manejarConcurrencia(ConcurrencyFailureException ex) {
+        log.warn("Conflicto de concurrencia: {}", ex.getMessage());
+        return problema(HttpStatus.CONFLICT, "Conflicto",
+                "Los datos se modificaron al mismo tiempo desde otra operación. Intentá de nuevo.");
     }
 
     @ExceptionHandler(Exception.class)
