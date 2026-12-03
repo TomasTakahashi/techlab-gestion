@@ -13,11 +13,13 @@ import com.techlab.dto.ProductoRequest;
 import com.techlab.dto.ProductoResponse;
 import com.techlab.dto.ValorInventarioResponse;
 import com.techlab.exception.CategoriaNoEncontradaException;
+import com.techlab.exception.ProductoConPedidosException;
 import com.techlab.exception.ProductoDuplicadoException;
 import com.techlab.exception.ProductoNoEncontradoException;
 import com.techlab.model.Categoria;
 import com.techlab.model.Producto;
 import com.techlab.repository.CategoriaRepository;
+import com.techlab.repository.PedidoRepository;
 import com.techlab.repository.ProductoRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -31,6 +33,7 @@ public class ProductoService {
 
     private final ProductoRepository productoRepository;
     private final CategoriaRepository categoriaRepository;
+    private final PedidoRepository pedidoRepository;
 
     public List<ProductoResponse> listar() {
         return productoRepository.findAll(ORDEN_POR_NOMBRE).stream()
@@ -90,9 +93,17 @@ public class ProductoService {
         return ProductoResponse.desde(producto);
     }
 
+    /**
+     * Un producto que figura en pedidos no se elimina: los pedidos tienen que conservar
+     * a qué producto corresponde cada línea.
+     */
     @Transactional
     public void eliminar(Long id) {
-        productoRepository.delete(obtener(id));
+        Producto producto = obtener(id);
+        if (pedidoRepository.existsByLineasProductoId(id)) {
+            throw new ProductoConPedidosException(producto.getNombre());
+        }
+        productoRepository.delete(producto);
     }
 
     private Producto obtener(Long id) {

@@ -210,3 +210,6 @@ Content-Type: application/json
 
 ### Pedido inexistente -> 404
 GET {{base}}/pedidos/9999
+
+### Eliminar un producto que figura en pedidos -> 409
+DELETE {{base}}/productos/{{productoPedido.response.body.$.id}}

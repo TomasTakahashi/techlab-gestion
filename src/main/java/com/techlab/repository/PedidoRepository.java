@@ -22,4 +22,7 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     @Override
     @EntityGraph(attributePaths = {"lineas", "lineas.producto"})
     Optional<Pedido> findById(Long id);
+
+    /** ¿Hay algún pedido con una línea de este producto? */
+    boolean existsByLineasProductoId(Long productoId);
 }
