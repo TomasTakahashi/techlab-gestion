@@ -1,13 +1,17 @@
 package com.techlab.service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.techlab.dto.ProductoConCategoria;
 import com.techlab.dto.ProductoRequest;
 import com.techlab.dto.ProductoResponse;
+import com.techlab.dto.ValorInventarioResponse;
 import com.techlab.exception.CategoriaNoEncontradaException;
 import com.techlab.exception.ProductoDuplicadoException;
 import com.techlab.exception.ProductoNoEncontradoException;
@@ -45,6 +49,16 @@ public class ProductoService {
         return productoRepository.findByCategoriaNombre(nombreCategoria, ORDEN_POR_NOMBRE).stream()
                 .map(ProductoResponse::desde)
                 .toList();
+    }
+
+    public List<ProductoConCategoria> listarConCategoria() {
+        return productoRepository.listarConCategoria();
+    }
+
+    public ValorInventarioResponse calcularValorInventario() {
+        BigDecimal valor = productoRepository.calcularValorInventario()
+                .setScale(Producto.DECIMALES_PRECIO, RoundingMode.UNNECESSARY);
+        return new ValorInventarioResponse(valor);
     }
 
     public ProductoResponse buscarPorId(Long id) {

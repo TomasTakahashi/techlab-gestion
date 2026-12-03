@@ -16,6 +16,12 @@ GET {{base}}/productos?nombre=tecla
 ### Listar por categoría (sin distinguir mayúsculas ni acentos) -> 200
 GET {{base}}/productos/categoria/perifericos
 
+### Listado plano con el nombre de la categoría -> 200
+GET {{base}}/productos/con-categoria
+
+### Valor total del inventario (precio × stock) -> 200
+GET {{base}}/productos/valor-inventario
+
 ### Crear -> 201 con el header Location
 # @name crearProducto
 POST {{base}}/productos

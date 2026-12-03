@@ -1,11 +1,14 @@
 package com.techlab.repository;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
+import com.techlab.dto.ProductoConCategoria;
 import com.techlab.model.Producto;
 
 /**
@@ -27,4 +30,15 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
     boolean existsByNombre(String nombre);
 
     boolean existsByNombreAndIdNot(String nombre, Long id);
+
+    /** Suma de precio × stock de todos los productos; 0 si no hay productos. */
+    @Query("SELECT COALESCE(SUM(p.precio * p.stock), 0) FROM Producto p")
+    BigDecimal calcularValorInventario();
+
+    @Query("""
+            SELECT new com.techlab.dto.ProductoConCategoria(p.id, p.nombre, p.precio, p.stock, c.nombre)
+            FROM Producto p JOIN p.categoria c
+            ORDER BY p.nombre
+            """)
+    List<ProductoConCategoria> listarConCategoria();
 }

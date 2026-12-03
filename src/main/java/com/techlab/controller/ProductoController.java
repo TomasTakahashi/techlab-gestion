@@ -17,8 +17,10 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import com.techlab.dto.ProductoConCategoria;
 import com.techlab.dto.ProductoRequest;
 import com.techlab.dto.ProductoResponse;
+import com.techlab.dto.ValorInventarioResponse;
 import com.techlab.service.ProductoService;
 
 import jakarta.validation.Valid;
@@ -44,6 +46,17 @@ public class ProductoController {
     @GetMapping("/categoria/{categoria}")
     public List<ProductoResponse> listarPorCategoria(@PathVariable String categoria) {
         return productoService.listarPorCategoria(categoria);
+    }
+
+    /** Listado plano: cada producto con el nombre de su categoría (consulta JPQL con DTO). */
+    @GetMapping("/con-categoria")
+    public List<ProductoConCategoria> listarConCategoria() {
+        return productoService.listarConCategoria();
+    }
+
+    @GetMapping("/valor-inventario")
+    public ValorInventarioResponse calcularValorInventario() {
+        return productoService.calcularValorInventario();
     }
 
     @GetMapping("/{id}")
