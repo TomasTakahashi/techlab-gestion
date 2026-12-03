@@ -19,8 +19,9 @@ import lombok.ToString;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Producto {
 
-    private static final int LARGO_MAXIMO_NOMBRE = 100;
-    private static final int DECIMALES_PRECIO = 2;
+    public static final int LARGO_MAXIMO_NOMBRE = 100;
+    public static final int ENTEROS_PRECIO = 10;
+    public static final int DECIMALES_PRECIO = 2;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -65,6 +66,9 @@ public class Producto {
         }
         if (precio.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("El precio debe ser mayor que cero");
+        }
+        if (precio.precision() - precio.scale() > ENTEROS_PRECIO) {
+            throw new IllegalArgumentException("El precio no puede tener más de " + ENTEROS_PRECIO + " dígitos enteros");
         }
         if (precio.stripTrailingZeros().scale() > DECIMALES_PRECIO) {
             throw new IllegalArgumentException("El precio no puede tener más de " + DECIMALES_PRECIO + " decimales");
