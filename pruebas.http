@@ -37,6 +37,17 @@ Content-Type: application/json
 ### Buscar por ID (el producto recién creado) -> 200
 GET {{base}}/productos/{{crearProducto.response.body.$.id}}
 
+### Crear el mismo nombre con otras mayúsculas y sin acento -> 409
+POST {{base}}/productos
+Content-Type: application/json
+
+{
+  "nombre": "TECLADO MECANICO",
+  "precio": 1,
+  "stock": 1,
+  "categoriaId": 5
+}
+
 ### Actualizar -> 200
 PUT {{base}}/productos/{{crearProducto.response.body.$.id}}
 Content-Type: application/json
@@ -82,17 +93,6 @@ Content-Type: application/json
   "precio": "abc",
   "stock": 5,
   "categoriaId": 5
-}
-
-### Crear un nombre repetido (ejecutar dos veces; no distingue mayúsculas ni acentos) -> 409
-POST {{base}}/productos
-Content-Type: application/json
-
-{
-  "nombre": "Auriculares Bluetooth",
-  "precio": 30000,
-  "stock": 4,
-  "categoriaId": 2
 }
 
 ### Buscar un ID inexistente -> 404
