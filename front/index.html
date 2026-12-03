@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TechLab - Gestión de productos y pedidos</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="encabezado">
+    <div>
+      <h1>TechLab</h1>
+      <p>Gestión de productos y pedidos</p>
+    </div>
+    <div class="inventario">
+      <span>Valor del inventario</span>
+      <strong id="valor-inventario">—</strong>
+    </div>
+  </header>
+
+  <p id="mensaje" class="mensaje" role="status" hidden></p>
+
+  <main>
+    <!-- ===== Productos ===== -->
+    <section class="panel" aria-labelledby="titulo-formulario">
+      <h2 id="titulo-formulario">Nuevo producto</h2>
+
+      <!-- novalidate: las validaciones las informa la API (400) y se muestran en pantalla -->
+      <form id="form-producto" novalidate>
+        <input type="hidden" id="producto-id">
+
+        <label>Nombre
+          <input type="text" id="nombre" maxlength="100" autocomplete="off">
+        </label>
+
+        <div class="fila">
+          <label>Precio
+            <input type="number" id="precio" step="0.01" min="0">
+          </label>
+          <label>Stock
+            <input type="number" id="stock" step="1" min="0">
+          </label>
+        </div>
+
+        <label>Categoría
+          <select id="categoria"></select>
+        </label>
+
+        <div class="botones">
+          <button type="submit" id="btn-guardar">Guardar</button>
+          <button type="button" id="btn-cancelar-edicion" class="secundario" hidden>Cancelar edición</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="titulo-productos">
+      <div class="encabezado-seccion">
+        <h2 id="titulo-productos">Productos</h2>
+        <div class="filtros">
+          <input type="search" id="buscar" placeholder="Buscar por nombre" aria-label="Buscar por nombre">
+          <select id="filtro-categoria" aria-label="Filtrar por categoría"></select>
+        </div>
+      </div>
+
+      <div class="tabla-contenedor">
+        <table>
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th>Categoría</th>
+              <th class="num">Precio</th>
+              <th class="num">Stock</th>
+              <th><span class="oculto">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody id="tabla-productos"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===== Pedidos ===== -->
+    <section class="panel" aria-labelledby="titulo-nuevo-pedido">
+      <h2 id="titulo-nuevo-pedido">Nuevo pedido</h2>
+
+      <form id="form-item" novalidate>
+        <label>Producto
+          <select id="pedido-producto"></select>
+        </label>
+        <div class="fila">
+          <label>Cantidad
+            <input type="number" id="pedido-cantidad" min="1" step="1" value="1">
+          </label>
+          <button type="submit" class="secundario alinear-abajo">Agregar</button>
+        </div>
+      </form>
+
+      <ul id="items-pedido" class="items"></ul>
+
+      <div class="total-pedido">
+        <span>Total estimado</span>
+        <strong id="total-pedido">—</strong>
+      </div>
+
+      <button type="button" id="btn-confirmar-pedido" disabled>Confirmar pedido</button>
+    </section>
+
+    <section class="panel" aria-labelledby="titulo-pedidos">
+      <h2 id="titulo-pedidos">Pedidos</h2>
+      <div id="lista-pedidos" class="pedidos"></div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
