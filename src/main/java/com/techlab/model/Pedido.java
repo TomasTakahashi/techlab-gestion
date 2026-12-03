@@ -7,7 +7,11 @@ import java.util.Collections;
 import java.util.List;
 
 import jakarta.persistence.CascadeType;
+import com.techlab.exception.PedidoYaCanceladoException;
+
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -36,6 +40,9 @@ public class Pedido {
 
     private LocalDateTime fecha;
 
+    @Enumerated(EnumType.STRING)
+    private EstadoPedido estado;
+
     @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("id")
     @ToString.Exclude
@@ -46,12 +53,24 @@ public class Pedido {
             throw new IllegalArgumentException("La fecha del pedido es obligatoria");
         }
         this.fecha = fecha;
+        this.estado = EstadoPedido.CONFIRMADO;
     }
 
     /** Agrega un producto al pedido y descuenta su stock en la misma operación. */
     public void agregarLinea(Producto producto, int cantidad) {
         producto.descontarStock(cantidad);
         lineas.add(new LineaPedido(this, producto, cantidad));
+    }
+
+    /** Cancela el pedido y devuelve al stock las unidades de cada línea. */
+    public void cancelar() {
+        if (estado == EstadoPedido.CANCELADO) {
+            throw new PedidoYaCanceladoException(id);
+        }
+        for (LineaPedido linea : lineas) {
+            linea.getProducto().reponerStock(linea.getCantidad());
+        }
+        estado = EstadoPedido.CANCELADO;
     }
 
     public List<LineaPedido> getLineas() {

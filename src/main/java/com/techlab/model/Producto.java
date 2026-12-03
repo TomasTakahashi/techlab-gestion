@@ -76,6 +76,12 @@ public class Producto {
         stock -= cantidad;
     }
 
+    /** Devuelve unidades al stock (por ejemplo, al cancelar un pedido). */
+    public void reponerStock(int cantidad) {
+        validarCantidad(cantidad);
+        stock += cantidad;
+    }
+
     private static void validarCantidad(int cantidad) {
         if (cantidad <= 0) {
             throw new IllegalArgumentException("La cantidad debe ser mayor que cero");

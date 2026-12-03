@@ -68,6 +68,22 @@ public class PedidoService {
         return PedidoResponse.desde(pedidoRepository.save(pedido));
     }
 
+    /**
+     * Cancela el pedido y devuelve el stock. Se bloquean el pedido y sus productos, en ese
+     * orden, para que no se crucen con otra cancelación ni con un pedido nuevo.
+     */
+    @Transactional
+    public PedidoResponse cancelar(Long id) {
+        Pedido pedido = pedidoRepository.findByIdParaActualizar(id)
+                .orElseThrow(() -> new PedidoNoEncontradoException(id));
+        List<Long> idsProductos = pedido.getLineas().stream()
+                .map(linea -> linea.getProducto().getId())
+                .toList();
+        productoRepository.findAllByIdParaActualizar(idsProductos);
+        pedido.cancelar();
+        return PedidoResponse.desde(pedido);
+    }
+
     private Pedido obtener(Long id) {
         return pedidoRepository.findById(id)
                 .orElseThrow(() -> new PedidoNoEncontradoException(id));

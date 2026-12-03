@@ -213,3 +213,17 @@ GET {{base}}/pedidos/9999
 
 ### Eliminar un producto que figura en pedidos -> 409
 DELETE {{base}}/productos/{{productoPedido.response.body.$.id}}
+
+########## Pedidos: cancelación ##########
+
+### Cancelar el pedido creado: devuelve las 2 unidades al stock -> 200
+PUT {{base}}/pedidos/{{crearPedido.response.body.$.id}}/cancelar
+
+### El stock del producto volvió a 5 -> 200
+GET {{base}}/productos/{{productoPedido.response.body.$.id}}
+
+### Cancelar otra vez el mismo pedido -> 409
+PUT {{base}}/pedidos/{{crearPedido.response.body.$.id}}/cancelar
+
+### Cancelar un pedido inexistente -> 404
+PUT {{base}}/pedidos/9999/cancelar
