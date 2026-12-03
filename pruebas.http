@@ -1,0 +1,99 @@
+# Pruebas de la API con la extensión REST Client de VS Code:
+# con la app corriendo, hacé clic en "Send Request" arriba de cada petición.
+
+@base = http://localhost:8080
+
+########## Productos ##########
+
+### Listar todos -> 200
+GET {{base}}/productos
+
+### Buscar por nombre (contiene, sin distinguir mayúsculas) -> 200
+GET {{base}}/productos?nombre=tecla
+
+### Crear -> 201 con el header Location
+# @name crearProducto
+POST {{base}}/productos
+Content-Type: application/json
+
+{
+  "nombre": "Teclado mecánico",
+  "precio": 45000.50,
+  "stock": 10
+}
+
+### Buscar por ID (el producto recién creado) -> 200
+GET {{base}}/productos/{{crearProducto.response.body.$.id}}
+
+### Actualizar -> 200
+PUT {{base}}/productos/{{crearProducto.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "nombre": "Teclado mecánico RGB",
+  "precio": 47000,
+  "stock": 8
+}
+
+### Eliminar -> 204
+DELETE {{base}}/productos/{{crearProducto.response.body.$.id}}
+
+########## Productos: errores ##########
+
+### Crear con datos inválidos -> 400 con el detalle de cada campo
+POST {{base}}/productos
+Content-Type: application/json
+
+{
+  "nombre": "",
+  "precio": -10
+}
+
+### Crear con más de 2 decimales -> 400
+POST {{base}}/productos
+Content-Type: application/json
+
+{
+  "nombre": "Mouse inalámbrico",
+  "precio": 12500.999,
+  "stock": 5
+}
+
+### Crear con un precio que no es número -> 400
+POST {{base}}/productos
+Content-Type: application/json
+
+{
+  "nombre": "Mouse inalámbrico",
+  "precio": "abc",
+  "stock": 5
+}
+
+### Crear un nombre repetido (ejecutar dos veces; no distingue mayúsculas ni acentos) -> 409
+POST {{base}}/productos
+Content-Type: application/json
+
+{
+  "nombre": "Auriculares Bluetooth",
+  "precio": 30000,
+  "stock": 4
+}
+
+### Buscar un ID inexistente -> 404
+GET {{base}}/productos/9999
+
+### Buscar con un ID que no es número -> 400
+GET {{base}}/productos/abc
+
+### Actualizar un ID inexistente -> 404
+PUT {{base}}/productos/9999
+Content-Type: application/json
+
+{
+  "nombre": "No existe",
+  "precio": 1,
+  "stock": 1
+}
+
+### Eliminar un ID inexistente -> 404
+DELETE {{base}}/productos/9999
