@@ -4,12 +4,17 @@
 @base = http://localhost:8080
 
 ########## Productos ##########
+# Categorías iniciales (migración V2): 1 Almacenamiento, 2 Audio, 3 Componentes,
+# 4 Monitores, 5 Periféricos.
 
 ### Listar todos -> 200
 GET {{base}}/productos
 
 ### Buscar por nombre (contiene, sin distinguir mayúsculas) -> 200
 GET {{base}}/productos?nombre=tecla
+
+### Listar por categoría (sin distinguir mayúsculas ni acentos) -> 200
+GET {{base}}/productos/categoria/perifericos
 
 ### Crear -> 201 con el header Location
 # @name crearProducto
@@ -19,7 +24,8 @@ Content-Type: application/json
 {
   "nombre": "Teclado mecánico",
   "precio": 45000.50,
-  "stock": 10
+  "stock": 10,
+  "categoriaId": 5
 }
 
 ### Buscar por ID (el producto recién creado) -> 200
@@ -32,7 +38,8 @@ Content-Type: application/json
 {
   "nombre": "Teclado mecánico RGB",
   "precio": 47000,
-  "stock": 8
+  "stock": 8,
+  "categoriaId": 5
 }
 
 ### Eliminar -> 204
@@ -56,7 +63,8 @@ Content-Type: application/json
 {
   "nombre": "Mouse inalámbrico",
   "precio": 12500.999,
-  "stock": 5
+  "stock": 5,
+  "categoriaId": 5
 }
 
 ### Crear con un precio que no es número -> 400
@@ -66,7 +74,8 @@ Content-Type: application/json
 {
   "nombre": "Mouse inalámbrico",
   "precio": "abc",
-  "stock": 5
+  "stock": 5,
+  "categoriaId": 5
 }
 
 ### Crear un nombre repetido (ejecutar dos veces; no distingue mayúsculas ni acentos) -> 409
@@ -76,7 +85,8 @@ Content-Type: application/json
 {
   "nombre": "Auriculares Bluetooth",
   "precio": 30000,
-  "stock": 4
+  "stock": 4,
+  "categoriaId": 2
 }
 
 ### Buscar un ID inexistente -> 404
@@ -92,8 +102,25 @@ Content-Type: application/json
 {
   "nombre": "No existe",
   "precio": 1,
-  "stock": 1
+  "stock": 1,
+  "categoriaId": 1
 }
 
 ### Eliminar un ID inexistente -> 404
 DELETE {{base}}/productos/9999
+
+### Crear con una categoría inexistente -> 404
+POST {{base}}/productos
+Content-Type: application/json
+
+{
+  "nombre": "Webcam HD",
+  "precio": 25000,
+  "stock": 3,
+  "categoriaId": 9999
+}
+
+########## Categorías ##########
+
+### Listar categorías -> 200
+GET {{base}}/categorias

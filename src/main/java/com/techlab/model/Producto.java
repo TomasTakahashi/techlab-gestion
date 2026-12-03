@@ -3,9 +3,12 @@ package com.techlab.model;
 import java.math.BigDecimal;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -30,10 +33,16 @@ public class Producto {
     private BigDecimal precio;
     private int stock;
 
-    public Producto(String nombre, BigDecimal precio, int stock) {
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "categoria_id")
+    @ToString.Exclude
+    private Categoria categoria;
+
+    public Producto(String nombre, BigDecimal precio, int stock, Categoria categoria) {
         this.nombre = validarNombre(nombre);
         this.precio = validarPrecio(precio);
         this.stock = validarStock(stock);
+        this.categoria = validarCategoria(categoria);
     }
 
     public void setNombre(String nombre) {
@@ -46,6 +55,10 @@ public class Producto {
 
     public void setStock(int stock) {
         this.stock = validarStock(stock);
+    }
+
+    public void setCategoria(Categoria categoria) {
+        this.categoria = validarCategoria(categoria);
     }
 
     private static String validarNombre(String nombre) {
@@ -81,6 +94,13 @@ public class Producto {
             throw new IllegalArgumentException("El stock no puede ser negativo");
         }
         return stock;
+    }
+
+    private static Categoria validarCategoria(Categoria categoria) {
+        if (categoria == null) {
+            throw new IllegalArgumentException("La categoría es obligatoria");
+        }
+        return categoria;
     }
 
 }

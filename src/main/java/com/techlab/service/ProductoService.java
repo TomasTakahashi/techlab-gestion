@@ -8,9 +8,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.techlab.dto.ProductoRequest;
 import com.techlab.dto.ProductoResponse;
+import com.techlab.exception.CategoriaNoEncontradaException;
 import com.techlab.exception.ProductoDuplicadoException;
 import com.techlab.exception.ProductoNoEncontradoException;
+import com.techlab.model.Categoria;
 import com.techlab.model.Producto;
+import com.techlab.repository.CategoriaRepository;
 import com.techlab.repository.ProductoRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -23,6 +26,7 @@ public class ProductoService {
     private static final Sort ORDEN_POR_NOMBRE = Sort.by("nombre");
 
     private final ProductoRepository productoRepository;
+    private final CategoriaRepository categoriaRepository;
 
     public List<ProductoResponse> listar() {
         return productoRepository.findAll(ORDEN_POR_NOMBRE).stream()
@@ -36,6 +40,13 @@ public class ProductoService {
                 .toList();
     }
 
+    /** Productos de una categoría, por su nombre (sin distinguir mayúsculas ni acentos). */
+    public List<ProductoResponse> listarPorCategoria(String nombreCategoria) {
+        return productoRepository.findByCategoriaNombre(nombreCategoria, ORDEN_POR_NOMBRE).stream()
+                .map(ProductoResponse::desde)
+                .toList();
+    }
+
     public ProductoResponse buscarPorId(Long id) {
         return ProductoResponse.desde(obtener(id));
     }
@@ -45,7 +56,8 @@ public class ProductoService {
         if (productoRepository.existsByNombre(datos.nombre())) {
             throw new ProductoDuplicadoException(datos.nombre());
         }
-        Producto producto = new Producto(datos.nombre(), datos.precio(), datos.stock());
+        Categoria categoria = obtenerCategoria(datos.categoriaId());
+        Producto producto = new Producto(datos.nombre(), datos.precio(), datos.stock(), categoria);
         return ProductoResponse.desde(productoRepository.save(producto));
     }
 
@@ -60,6 +72,7 @@ public class ProductoService {
         producto.setNombre(datos.nombre());
         producto.setPrecio(datos.precio());
         producto.setStock(datos.stock());
+        producto.setCategoria(obtenerCategoria(datos.categoriaId()));
         return ProductoResponse.desde(producto);
     }
 
@@ -71,5 +84,10 @@ public class ProductoService {
     private Producto obtener(Long id) {
         return productoRepository.findById(id)
                 .orElseThrow(() -> new ProductoNoEncontradoException(id));
+    }
+
+    private Categoria obtenerCategoria(Long id) {
+        return categoriaRepository.findById(id)
+                .orElseThrow(() -> new CategoriaNoEncontradaException(id));
     }
 }

@@ -40,6 +40,12 @@ public class ProductoController {
         return productoService.buscarPorNombre(nombre.strip());
     }
 
+    /** Productos de una categoría. Si la categoría no tiene productos (o no existe), devuelve []. */
+    @GetMapping("/categoria/{categoria}")
+    public List<ProductoResponse> listarPorCategoria(@PathVariable String categoria) {
+        return productoService.listarPorCategoria(categoria);
+    }
+
     @GetMapping("/{id}")
     public ProductoResponse buscarPorId(@PathVariable Long id) {
         return productoService.buscarPorId(id);

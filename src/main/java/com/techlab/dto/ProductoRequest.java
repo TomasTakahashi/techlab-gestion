@@ -28,7 +28,10 @@ public record ProductoRequest(
 
         @NotNull(message = "El stock es obligatorio")
         @PositiveOrZero(message = "El stock no puede ser negativo")
-        Integer stock) {
+        Integer stock,
+
+        @NotNull(message = "La categoría es obligatoria")
+        Long categoriaId) {
 
     public ProductoRequest {
         // Se normaliza en la entrada para que la validación y el control de duplicados
