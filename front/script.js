@@ -16,8 +16,8 @@ let sesion = leerSesion();
 
 let categorias = [];
 let productos = [];     // lo que muestra la tabla (con filtros aplicados)
-let catalogo = [];      // todos los productos, para armar pedidos
-let itemsPedido = [];   // [{ producto, cantidad }]
+let catalogo = [];      // todos los productos, para el carrito y para contar productos por categoría
+let itemsPedido = [];   // el carrito: [{ producto, cantidad }]
 
 // ===================== Comunicación con la API =====================
 
@@ -102,6 +102,7 @@ function cerrarSesion() {
   itemsPedido = [];
   $('lista-pedidos').innerHTML = '';
   limpiarFormulario();
+  limpiarFormularioCategoria();
   actualizarVista();
 }
 
@@ -115,11 +116,12 @@ function actualizarVista() {
     $('sesion-email').textContent = sesion.email;
     $('sesion-rol').textContent = sesion.rol;
   }
-  document.body.classList.toggle('es-admin', esAdmin());
   $('panel-producto').hidden = !esAdmin();
-  $('aviso-pedidos').hidden = Boolean(sesion);
-  $('panel-nuevo-pedido').hidden = !sesion;
+  $('panel-categorias').hidden = !esAdmin();
+  $('aviso-carrito').hidden = Boolean(sesion);
+  $('panel-carrito').hidden = !sesion;
   $('panel-pedidos').hidden = !sesion;
+  $('titulo-pedidos').textContent = esAdmin() ? 'Pedidos de todos los clientes' : 'Mis pedidos';
   mostrarProductos();
   mostrarItems();
 }
@@ -179,9 +181,17 @@ async function cargarCategorias() {
   const opciones = categorias
     .map((c) => `<option value="${c.id}">${escapar(c.nombre)}</option>`)
     .join('');
+  // Al recargar la lista se conserva lo que estaba elegido, si la categoría sigue existiendo.
+  const elegidaEnFormulario = $('categoria').value;
+  const elegidaEnFiltro = $('filtro-categoria').value;
   $('categoria').innerHTML = `<option value="">Elegí una categoría</option>${opciones}`;
   $('filtro-categoria').innerHTML = `<option value="">Todas las categorías</option>${opciones}`;
+  $('categoria').value = existeCategoria(elegidaEnFormulario) ? elegidaEnFormulario : '';
+  $('filtro-categoria').value = existeCategoria(elegidaEnFiltro) ? elegidaEnFiltro : '';
+  mostrarCategorias();
 }
+
+const existeCategoria = (id) => categorias.some((c) => String(c.id) === id);
 
 async function cargarProductos() {
   const texto = $('buscar').value.trim();
@@ -206,6 +216,7 @@ async function cargarCatalogo() {
       + `${escapar(p.nombre)} — ${moneda.format(p.precio)} (stock ${p.stock})</option>`)
     .join('');
   $('pedido-producto').innerHTML = `<option value="">Elegí un producto</option>${opciones}`;
+  mostrarCategorias();
 }
 
 async function cargarValorInventario() {
@@ -302,7 +313,81 @@ function limpiarFormulario() {
   $('btn-cancelar-edicion').hidden = true;
 }
 
-// ===================== Pedidos =====================
+// ===================== Categorías (solo ADMIN) =====================
+
+/** Lista las categorías con la cantidad de productos de cada una (sale del catálogo completo). */
+function mostrarCategorias() {
+  const cantidades = new Map();
+  catalogo.forEach((p) => cantidades.set(p.categoria.id, (cantidades.get(p.categoria.id) ?? 0) + 1));
+  $('lista-categorias').innerHTML = categorias.map((c) => {
+    const cantidad = cantidades.get(c.id) ?? 0;
+    return `
+    <li>
+      <span>
+        ${escapar(c.nombre)}
+        <small class="cantidad">${cantidad} ${cantidad === 1 ? 'producto' : 'productos'}</small>
+      </span>
+      <button type="button" class="enlace" data-categoria-accion="editar" data-id="${c.id}">Editar</button>
+      <button type="button" class="enlace peligro" data-categoria-accion="eliminar" data-id="${c.id}">Eliminar</button>
+    </li>`;
+  }).join('');
+}
+
+async function guardarCategoria(evento) {
+  evento.preventDefault();
+  const id = $('categoria-id').value;
+  try {
+    const categoria = await api(id ? `/categorias/${id}` : '/categorias', {
+      method: id ? 'PUT' : 'POST',
+      body: JSON.stringify({ nombre: $('categoria-nombre').value }),
+    });
+    mostrarMensaje(id ? `Categoría renombrada a "${categoria.nombre}".` : `Categoría "${categoria.nombre}" creada.`);
+    limpiarFormularioCategoria();
+    // Un cambio de nombre también se ve en la tabla de productos.
+    await cargarCategorias();
+    await refrescar();
+  } catch (error) {
+    mostrarError(error);
+  }
+}
+
+function editarCategoria(id) {
+  const categoria = categorias.find((c) => c.id === id);
+  $('categoria-id').value = categoria.id;
+  $('categoria-nombre').value = categoria.nombre;
+  $('etiqueta-categoria').textContent = `Renombrar "${categoria.nombre}"`;
+  $('btn-guardar-categoria').textContent = 'Guardar';
+  $('btn-cancelar-categoria').hidden = false;
+  $('categoria-nombre').focus();
+}
+
+async function eliminarCategoria(id) {
+  const categoria = categorias.find((c) => c.id === id);
+  if (!confirm(`¿Eliminar la categoría "${categoria.nombre}"?`)) {
+    return;
+  }
+  try {
+    await api(`/categorias/${id}`, { method: 'DELETE' });
+    mostrarMensaje(`Categoría "${categoria.nombre}" eliminada.`);
+    if ($('categoria-id').value === String(id)) {
+      limpiarFormularioCategoria();
+    }
+    await cargarCategorias();
+    await refrescar();
+  } catch (error) {
+    mostrarError(error);
+  }
+}
+
+function limpiarFormularioCategoria() {
+  $('form-categoria').reset();
+  $('categoria-id').value = '';
+  $('etiqueta-categoria').textContent = 'Nueva categoría';
+  $('btn-guardar-categoria').textContent = 'Agregar';
+  $('btn-cancelar-categoria').hidden = true;
+}
+
+// ===================== Carrito y pedidos =====================
 
 function agregarItem(evento) {
   evento.preventDefault();
@@ -328,12 +413,14 @@ function agregarItem(evento) {
 }
 
 function mostrarItems() {
-  $('items-pedido').innerHTML = itemsPedido.map((item, indice) => `
+  $('items-pedido').innerHTML = itemsPedido.length
+    ? itemsPedido.map((item, indice) => `
     <li>
       <span>${item.cantidad} × ${escapar(item.producto.nombre)}</span>
       <span class="num">${moneda.format(item.producto.precio * item.cantidad)}</span>
       <button type="button" class="enlace peligro" data-indice="${indice}" aria-label="Quitar">Quitar</button>
-    </li>`).join('');
+    </li>`).join('')
+    : '<li class="vacio">El carrito está vacío.</li>';
   const total = itemsPedido.reduce((suma, item) => suma + item.producto.precio * item.cantidad, 0);
   $('total-pedido').textContent = itemsPedido.length ? moneda.format(total) : '—';
   $('btn-confirmar-pedido').disabled = itemsPedido.length === 0;
@@ -405,6 +492,21 @@ $('btn-salir').addEventListener('click', salir);
 
 $('form-producto').addEventListener('submit', guardarProducto);
 $('btn-cancelar-edicion').addEventListener('click', limpiarFormulario);
+
+$('form-categoria').addEventListener('submit', guardarCategoria);
+$('btn-cancelar-categoria').addEventListener('click', limpiarFormularioCategoria);
+$('lista-categorias').addEventListener('click', (evento) => {
+  const boton = evento.target.closest('button[data-categoria-accion]');
+  if (!boton) {
+    return;
+  }
+  const id = Number(boton.dataset.id);
+  if (boton.dataset.categoriaAccion === 'editar') {
+    editarCategoria(id);
+  } else {
+    eliminarCategoria(id);
+  }
+});
 
 $('tabla-productos').addEventListener('click', (evento) => {
   const boton = evento.target.closest('button[data-accion]');

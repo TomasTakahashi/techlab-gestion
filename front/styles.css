@@ -131,16 +131,34 @@ main {
   }
 }
 
-/* Sin el formulario de productos (no ADMIN), la tabla ocupa todo el ancho;
-   lo mismo el aviso de pedidos cuando no hay sesión. */
-body:not(.es-admin) #panel-productos,
-.aviso {
-  grid-column: 1 / -1;
-}
 
 .aviso p {
   margin: 0;
   color: var(--texto-suave);
+}
+
+/* Cada columna apila sus paneles: columna lateral (formularios del ADMIN y carrito)
+   y columna principal (productos y pedidos). */
+.columna {
+  display: grid;
+  align-content: start;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* En pantallas angostas queda una sola columna: los paneles se ordenan para que
+   el catálogo aparezca primero. */
+@media (max-width: 860px) {
+  .columna {
+    display: contents;
+  }
+
+  #panel-producto { order: 1; }
+  #panel-productos { order: 2; }
+  #panel-categorias { order: 3; }
+  #aviso-carrito,
+  #panel-carrito { order: 4; }
+  #panel-pedidos { order: 5; }
 }
 
 .panel {
@@ -346,6 +364,24 @@ th {
   text-align: center;
 }
 
+.items li.vacio {
+  justify-content: center;
+  padding: 12px 0;
+  border-bottom: 0;
+}
+
+/* Cantidad de productos de cada categoría, debajo de su nombre */
+.items .cantidad {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+}
+
+#btn-cancelar-categoria {
+  align-self: flex-start;
+  padding-left: 0;
+}
+
 .oculto {
   position: absolute;
   width: 1px;
@@ -354,7 +390,7 @@ th {
   clip: rect(0 0 0 0);
 }
 
-/* ===== Pedido en armado ===== */
+/* ===== Carrito y lista de categorías ===== */
 .items {
   margin: 16px 0 0;
   padding: 0;

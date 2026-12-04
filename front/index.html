@@ -21,7 +21,7 @@
   <!-- ===== Sesión ===== -->
   <section class="sesion" aria-label="Sesión">
     <form id="form-login" class="form-login" novalidate>
-      <span class="sesion-texto">Ingresá para hacer pedidos (o como admin, para gestionar productos)</span>
+      <span class="sesion-texto">Ingresá para hacer pedidos (o como admin, para gestionar el catálogo)</span>
       <input type="email" id="login-email" placeholder="Email" autocomplete="username" aria-label="Email">
       <input type="password" id="login-password" placeholder="Contraseña" autocomplete="current-password"
         aria-label="Contraseña">
@@ -38,99 +38,123 @@
   <p id="mensaje" class="mensaje" role="status" hidden></p>
 
   <main>
-    <!-- ===== Productos ===== -->
-    <!-- Solo para el rol ADMIN -->
-    <section id="panel-producto" class="panel" aria-labelledby="titulo-formulario" hidden>
-      <h2 id="titulo-formulario">Nuevo producto</h2>
+    <!-- Columna lateral: formularios del ADMIN y carrito. Las dos columnas son independientes:
+         la altura de una no deja huecos en la otra. -->
+    <div class="columna columna-lateral">
+      <!-- ===== Solo para el rol ADMIN: alta y edición de productos y categorías ===== -->
+      <section id="panel-producto" class="panel" aria-labelledby="titulo-formulario" hidden>
+        <h2 id="titulo-formulario">Nuevo producto</h2>
 
-      <!-- novalidate: las validaciones las informa la API (400) y se muestran en pantalla -->
-      <form id="form-producto" novalidate>
-        <input type="hidden" id="producto-id">
+        <!-- novalidate: las validaciones las informa la API (400) y se muestran en pantalla -->
+        <form id="form-producto" novalidate>
+          <input type="hidden" id="producto-id">
 
-        <label>Nombre
-          <input type="text" id="nombre" maxlength="100" autocomplete="off">
-        </label>
-
-        <div class="fila">
-          <label>Precio
-            <input type="number" id="precio" step="0.01" min="0">
+          <label>Nombre
+            <input type="text" id="nombre" maxlength="100" autocomplete="off">
           </label>
-          <label>Stock
-            <input type="number" id="stock" step="1" min="0">
+
+          <div class="fila">
+            <label>Precio
+              <input type="number" id="precio" step="0.01" min="0">
+            </label>
+            <label>Stock
+              <input type="number" id="stock" step="1" min="0">
+            </label>
+          </div>
+
+          <label>Categoría
+            <select id="categoria"></select>
           </label>
-        </div>
 
-        <label>Categoría
-          <select id="categoria"></select>
-        </label>
+          <div class="botones">
+            <button type="submit" id="btn-guardar">Guardar</button>
+            <button type="button" id="btn-cancelar-edicion" class="secundario" hidden>Cancelar edición</button>
+          </div>
+        </form>
+      </section>
 
-        <div class="botones">
-          <button type="submit" id="btn-guardar">Guardar</button>
-          <button type="button" id="btn-cancelar-edicion" class="secundario" hidden>Cancelar edición</button>
-        </div>
-      </form>
-    </section>
+      <section id="panel-categorias" class="panel" aria-labelledby="titulo-categorias" hidden>
+        <h2 id="titulo-categorias">Categorías</h2>
 
-    <section id="panel-productos" class="panel" aria-labelledby="titulo-productos">
-      <div class="encabezado-seccion">
-        <h2 id="titulo-productos">Productos</h2>
-        <div class="filtros">
-          <input type="search" id="buscar" placeholder="Buscar por nombre" aria-label="Buscar por nombre">
-          <select id="filtro-categoria" aria-label="Filtrar por categoría"></select>
-        </div>
-      </div>
+        <form id="form-categoria" novalidate>
+          <input type="hidden" id="categoria-id">
+          <div class="fila">
+            <label><span id="etiqueta-categoria">Nueva categoría</span>
+              <input type="text" id="categoria-nombre" maxlength="50" autocomplete="off">
+            </label>
+            <button type="submit" id="btn-guardar-categoria" class="secundario alinear-abajo">Agregar</button>
+          </div>
+          <button type="button" id="btn-cancelar-categoria" class="enlace" hidden>Cancelar edición</button>
+        </form>
 
-      <div class="tabla-contenedor">
-        <table>
-          <thead>
-            <tr>
-              <th>Producto</th>
-              <th>Categoría</th>
-              <th class="num">Precio</th>
-              <th class="num">Stock</th>
-              <th><span class="oculto">Acciones</span></th>
-            </tr>
-          </thead>
-          <tbody id="tabla-productos"></tbody>
-        </table>
-      </div>
-    </section>
+        <ul id="lista-categorias" class="items"></ul>
+      </section>
 
-    <!-- ===== Pedidos (requieren iniciar sesión) ===== -->
-    <section id="aviso-pedidos" class="panel aviso">
-      <h2>Pedidos</h2>
-      <p>Iniciá sesión o creá una cuenta para hacer pedidos y ver los tuyos.</p>
-    </section>
+      <!-- ===== Carrito (requiere iniciar sesión) ===== -->
+      <section id="aviso-carrito" class="panel aviso">
+        <h2>Carrito</h2>
+        <p>Iniciá sesión o creá una cuenta para usar el carrito y ver tus pedidos.</p>
+      </section>
 
-    <section id="panel-nuevo-pedido" class="panel" aria-labelledby="titulo-nuevo-pedido" hidden>
-      <h2 id="titulo-nuevo-pedido">Nuevo pedido</h2>
+      <!-- El carrito se arma en el navegador; al confirmarlo se crea el pedido en la API -->
+      <section id="panel-carrito" class="panel" aria-labelledby="titulo-carrito" hidden>
+        <h2 id="titulo-carrito">Carrito</h2>
 
-      <form id="form-item" novalidate>
-        <label>Producto
-          <select id="pedido-producto"></select>
-        </label>
-        <div class="fila">
-          <label>Cantidad
-            <input type="number" id="pedido-cantidad" min="1" step="1" value="1">
+        <form id="form-item" novalidate>
+          <label>Producto
+            <select id="pedido-producto"></select>
           </label>
-          <button type="submit" class="secundario alinear-abajo">Agregar</button>
+          <div class="fila">
+            <label>Cantidad
+              <input type="number" id="pedido-cantidad" min="1" step="1" value="1">
+            </label>
+            <button type="submit" class="secundario alinear-abajo">Agregar</button>
+          </div>
+        </form>
+
+        <ul id="items-pedido" class="items"></ul>
+
+        <div class="total-pedido">
+          <span>Total estimado</span>
+          <strong id="total-pedido">—</strong>
         </div>
-      </form>
 
-      <ul id="items-pedido" class="items"></ul>
+        <button type="button" id="btn-confirmar-pedido" disabled>Confirmar pedido</button>
+      </section>
+    </div>
 
-      <div class="total-pedido">
-        <span>Total estimado</span>
-        <strong id="total-pedido">—</strong>
-      </div>
+    <!-- Columna principal: catálogo y pedidos -->
+    <div class="columna columna-principal">
+      <section id="panel-productos" class="panel" aria-labelledby="titulo-productos">
+        <div class="encabezado-seccion">
+          <h2 id="titulo-productos">Productos</h2>
+          <div class="filtros">
+            <input type="search" id="buscar" placeholder="Buscar por nombre" aria-label="Buscar por nombre">
+            <select id="filtro-categoria" aria-label="Filtrar por categoría"></select>
+          </div>
+        </div>
 
-      <button type="button" id="btn-confirmar-pedido" disabled>Confirmar pedido</button>
-    </section>
+        <div class="tabla-contenedor">
+          <table>
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Categoría</th>
+                <th class="num">Precio</th>
+                <th class="num">Stock</th>
+                <th><span class="oculto">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody id="tabla-productos"></tbody>
+          </table>
+        </div>
+      </section>
 
-    <section id="panel-pedidos" class="panel" aria-labelledby="titulo-pedidos" hidden>
-      <h2 id="titulo-pedidos">Pedidos</h2>
-      <div id="lista-pedidos" class="pedidos"></div>
-    </section>
+      <section id="panel-pedidos" class="panel" aria-labelledby="titulo-pedidos" hidden>
+        <h2 id="titulo-pedidos">Pedidos</h2>
+        <div id="lista-pedidos" class="pedidos"></div>
+      </section>
+    </div>
   </main>
 
   <script src="script.js"></script>
