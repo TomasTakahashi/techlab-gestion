@@ -17,7 +17,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
  * Reglas de acceso de la API.
  * <ul>
  * <li>Públicos: registro, login, Swagger y las consultas (GET) de productos y categorías.</li>
- * <li>Solo ADMIN: crear, modificar y eliminar productos.</li>
+ * <li>Solo ADMIN: crear, modificar y eliminar productos y categorías.</li>
  * <li>Cualquier usuario autenticado: todo lo demás (pedidos).</li>
  * </ul>
  * Sin sesiones: cada petición se autentica con su token JWT (stateless). Por eso tampoco hace
@@ -40,7 +40,7 @@ public class SecurityConfig {
                         .requestMatchers("/auth/**", "/error").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/productos/**", "/categorias/**").permitAll()
-                        .requestMatchers("/productos/**").hasRole("ADMIN")
+                        .requestMatchers("/productos/**", "/categorias/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .exceptionHandling(excepciones -> excepciones
                         .authenticationEntryPoint(errores)

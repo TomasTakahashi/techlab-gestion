@@ -35,6 +35,8 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
 
     boolean existsByNombreAndIdNot(String nombre, Long id);
 
+    long countByCategoriaId(Long categoriaId);
+
     /**
      * Trae los productos bloqueando sus filas hasta el final de la transacción
      * (SELECT ... FOR UPDATE): dos pedidos sobre el mismo producto se ejecutan uno después
