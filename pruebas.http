@@ -232,9 +232,113 @@ Content-Type: application/json
 }
 
 ########## Categorías ##########
+# Crear, renombrar y eliminar requiere el token del ADMIN.
 
 ### Listar categorías -> 200
 GET {{base}}/categorias
+
+### Buscar por ID -> 200
+GET {{base}}/categorias/1
+
+### Crear (nombre único en cada ejecución) -> 201 con el header Location
+# @name crearCategoria
+POST {{base}}/categorias
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "nombre": "Gaming {{$timestamp}}"
+}
+
+### Ver la categoría creada -> 200
+GET {{base}}/categorias/{{crearCategoria.response.body.$.id}}
+
+### Renombrar -> 200
+PUT {{base}}/categorias/{{crearCategoria.response.body.$.id}}
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "nombre": "Gamer {{$timestamp}}"
+}
+
+### Crear un producto en la categoría nueva -> 201
+# @name productoCategoria
+POST {{base}}/productos
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "nombre": "Joystick {{$timestamp}}",
+  "precio": 25000,
+  "stock": 2,
+  "categoriaId": {{crearCategoria.response.body.$.id}}
+}
+
+### Eliminar la categoría mientras tiene un producto -> 409
+DELETE {{base}}/categorias/{{crearCategoria.response.body.$.id}}
+Authorization: Bearer {{tokenAdmin}}
+
+### Eliminar ese producto -> 204
+DELETE {{base}}/productos/{{productoCategoria.response.body.$.id}}
+Authorization: Bearer {{tokenAdmin}}
+
+### Eliminar la categoría, ya sin productos -> 204
+DELETE {{base}}/categorias/{{crearCategoria.response.body.$.id}}
+Authorization: Bearer {{tokenAdmin}}
+
+### Buscar la categoría eliminada -> 404
+GET {{base}}/categorias/{{crearCategoria.response.body.$.id}}
+
+########## Categorías: errores ##########
+
+### Crear un nombre que ya existe, con otras mayúsculas y acentos -> 409
+POST {{base}}/categorias
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "nombre": "ÁUDIO"
+}
+
+### Crear con el nombre vacío -> 400
+POST {{base}}/categorias
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "nombre": ""
+}
+
+### Crear con el token de un cliente (rol USER) -> 403
+POST {{base}}/categorias
+Authorization: Bearer {{tokenCliente}}
+Content-Type: application/json
+
+{
+  "nombre": "Ofertas"
+}
+
+### Renombrar sin token -> 401
+PUT {{base}}/categorias/1
+Content-Type: application/json
+
+{
+  "nombre": "Discos"
+}
+
+### Renombrar una categoría inexistente -> 404
+PUT {{base}}/categorias/9999
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "nombre": "Discos"
+}
+
+### Eliminar una categoría inexistente -> 404
+DELETE {{base}}/categorias/9999
+Authorization: Bearer {{tokenAdmin}}
 
 ########## Pedidos ##########
 
