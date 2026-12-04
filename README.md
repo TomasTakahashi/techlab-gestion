@@ -1,6 +1,6 @@
 # TechLab - Gestión de productos y pedidos
 
-API REST para gestionar el catálogo de productos de TechLab (con categorías) y los pedidos de los clientes, con control de stock. Los usuarios se registran e inician sesión con un token JWT: los clientes hacen sus propios pedidos y el administrador gestiona el catálogo. Incluye un front en HTML, CSS y JavaScript para usarla desde el navegador.
+API REST para gestionar el catálogo de TechLab (productos y categorías) y los pedidos de los clientes, con control de stock. Los usuarios se registran e inician sesión con un token JWT: los clientes arman su carrito y hacen sus propios pedidos, y el administrador gestiona el catálogo. Incluye un front en HTML, CSS y JavaScript para usarla desde el navegador.
 
 Proyecto final del curso **Java Back-End** de Talento Tech. La versión de consola de la pre-entrega quedó marcada con el tag [`pre-entrega`](https://github.com/TomasTakahashi/techlab-gestion/tree/pre-entrega).
 
@@ -32,6 +32,8 @@ docker compose up -d
 
 Levanta MySQL 9.7 en el puerto **3307**, con la base `techlab` y el usuario `techlab` (contraseña `techlab`). Los datos se guardan en un volumen de Docker. `docker compose down` lo apaga sin borrar los datos.
 
+**Ver la base con MySQL Workbench:** crear una conexión con host `localhost`, puerto `3307`, usuario `techlab` y contraseña `techlab`. Ahí se ven las tablas que crea Flyway y los datos que carga la API.
+
 **Con un MySQL propio:** alcanza con una base vacía y estas variables de entorno, sin modificar ningún archivo:
 
 ```powershell
@@ -60,8 +62,10 @@ Son valores de desarrollo; se cambian con variables de entorno (ver [Usuarios y 
 Abrir `front/index.html` con **Live Server** (extensión de VS Code), que lo sirve en `http://127.0.0.1:5500`.
 
 - **Sin sesión:** se ven y filtran los productos.
-- **Con una cuenta de cliente** (botón **Crear cuenta**, con un email y una contraseña de al menos 8 caracteres): además se arman, ven y cancelan los pedidos propios.
-- **Como administrador:** además se crean, editan y eliminan productos, y se ven los pedidos de todos los clientes, con el email de cada uno.
+- **Con una cuenta de cliente** (botón **Crear cuenta**, con un email y una contraseña de al menos 8 caracteres): además se usa el **carrito** y se ven y cancelan los pedidos propios.
+- **Como administrador:** además se crean, editan y eliminan productos y categorías, y se ven los pedidos de todos los clientes, con el email de cada uno.
+
+**Carrito de compras.** Se arma en el navegador: se agregan productos (si uno se repite, se suman las cantidades) y se ve el total estimado. Al tocar **Confirmar pedido**, el front envía el carrito a `POST /pedidos`. La API verifica el stock de cada producto, lo descuenta y guarda el pedido con el precio de ese momento, todo en una sola transacción: si un producto no alcanza, no se descuenta nada.
 
 La sesión se mantiene al recargar la página hasta que el token vence (2 horas) o se toca **Salir**.
 
@@ -79,7 +83,12 @@ La API acepta peticiones de ese origen (CORS). Para usar otro, se define la vari
 ./mvnw verify
 ```
 
-Testcontainers levanta un MySQL 9.7 temporal, aplica las migraciones y verifica que la aplicación arranque contra esa base. `SeguridadIntegrationTest` prueba con MockMvc los permisos de cada rol, las respuestas 401 y 403, y que cada cliente vea solo sus pedidos. Necesita Docker.
+Testcontainers levanta un MySQL 9.7 temporal, aplica las migraciones y verifica que la aplicación arranque contra esa base. Con MockMvc:
+
+- `SeguridadIntegrationTest` prueba los permisos de cada rol, las respuestas 401 y 403, y que cada cliente vea solo sus pedidos.
+- `CategoriaIntegrationTest` prueba el CRUD de categorías: nombres repetidos, categorías con productos y permisos.
+
+Necesita Docker.
 
 ## Usuarios y autenticación
 
@@ -96,7 +105,7 @@ La API no guarda sesiones: cada petición a un endpoint protegido tiene que mand
 |---|---|
 | Sin sesión | Ver productos y categorías, registrarse e iniciar sesión |
 | USER (cliente) | Lo anterior, y crear, ver y cancelar **sus** pedidos |
-| ADMIN | Todo: crear, modificar y eliminar productos, y ver y cancelar los pedidos de todos |
+| ADMIN | Todo: crear, modificar y eliminar productos y categorías, y ver y cancelar los pedidos de todos |
 
 Las cuentas creadas con `/auth/registro` son siempre USER. El ADMIN lo crea la aplicación al arrancar.
 
@@ -146,9 +155,17 @@ Resumen de los endpoints. Los ejemplos de cada uno y los formatos de los datos e
 
 | Método | Ruta | Descripción | Acceso | Respuestas |
 |---|---|---|---|---|
-| GET | `/categorias` | Lista las categorías | Público | 200 |
+| GET | `/categorias` | Lista las categorías, ordenadas por nombre | Público | 200 |
+| GET | `/categorias/{id}` | Una categoría | Público | 200, 400, 404 |
+| POST | `/categorias` | Crea una categoría | ADMIN | 201, 400, 401, 403, 409 |
+| PUT | `/categorias/{id}` | Renombra una categoría | ADMIN | 200, 400, 401, 403, 404, 409 |
+| DELETE | `/categorias/{id}` | Elimina una categoría; si tiene productos responde 409 | ADMIN | 204, 401, 403, 404, 409 |
 
-Las categorías iniciales son Almacenamiento, Audio, Componentes, Monitores y Periféricos. Las carga la migración V2.
+```json
+{ "nombre": "Gaming" }
+```
+
+Las categorías iniciales son Almacenamiento, Audio, Componentes, Monitores y Periféricos. Las carga la migración V2. Igual que en productos, el nombre no se puede repetir sin distinguir mayúsculas ni acentos.
 
 ### Pedidos
 
@@ -185,7 +202,7 @@ Todos los errores usan el formato estándar **Problem Details** (RFC 9457). Si e
 | 401 | Falta el token, venció o no es válido; email o contraseña incorrectos en el login |
 | 403 | El usuario no tiene permiso, por ejemplo un cliente que intenta crear un producto |
 | 404 | Producto, categoría o pedido inexistente, o pedido de otro usuario |
-| 409 | Nombre de producto o email repetido, producto con pedidos, pedido ya cancelado, cambios simultáneos sobre los mismos datos |
+| 409 | Nombre de producto, categoría o email repetido; producto con pedidos; categoría con productos; pedido ya cancelado; cambios simultáneos sobre los mismos datos |
 
 ## Estructura del proyecto
 
@@ -207,6 +224,27 @@ pruebas.http      Peticiones de prueba para REST Client
 ```
 
 Una petición pasa primero por el filtro de seguridad, que valida el token, y después recorre las capas en este orden: **controller → service → repository → base de datos**. El controller valida el formato de los datos de entrada. El servicio aplica las reglas que necesitan consultar la base (por ejemplo, nombres repetidos) y define las transacciones. Las entidades protegen sus propias reglas, como que el precio sea positivo o que haya stock suficiente.
+
+## Programación orientada a objetos
+
+Cómo se aplican los principios de POO en el código:
+
+- **Encapsulamiento.** Los atributos de las entidades son privados y no hay setters libres: cada cambio pasa por un método que valida. Por ejemplo, `Producto.setPrecio` rechaza un precio negativo o con más de 2 decimales, y el stock solo cambia con `descontarStock` y `reponerStock`. `Pedido.getLineas()` devuelve una lista que no se puede modificar desde afuera.
+- **Herencia y clases abstractas.** Las excepciones de negocio forman una jerarquía con tres clases abstractas:
+  ```
+  RuntimeException
+  └── NegocioException (abstracta)                  → 400
+      ├── RecursoNoEncontradoException (abstracta)  → 404
+      │   └── ProductoNoEncontradoException, CategoriaNoEncontradaException, PedidoNoEncontradoException
+      ├── ConflictoException (abstracta)            → 409
+      │   └── ProductoDuplicadoException, CategoriaDuplicadaException, CategoriaConProductosException, ...
+      └── StockInsuficienteException, ProductoRepetidoEnPedidoException, ...
+  ```
+  También hay herencia de clases de Spring: `GlobalExceptionHandler` extiende `ResponseEntityExceptionHandler` y el filtro JWT extiende `OncePerRequestFilter`.
+- **Polimorfismo.** `GlobalExceptionHandler` tiene un método para cada clase abstracta, que atrapa cualquiera de sus subclases y responde el código que corresponde. Por eso las excepciones nuevas de categorías no requirieron cambiar el manejador.
+- **Interfaces.** Los repositorios son interfaces que extienden `JpaRepository`, y Spring Data genera su implementación. En seguridad, `ErroresDeSeguridad` implementa `AuthenticationEntryPoint` y `AccessDeniedHandler`, y `UsuarioDetailsService` implementa `UserDetailsService`.
+- **Colaboración entre objetos.** Un `Pedido` se compone de objetos `LineaPedido`. `Pedido.agregarLinea` le pide al `Producto` que descuente su stock, `Pedido.cancelar` le pide a cada producto que lo reponga, y el total es la suma de los subtotales de las líneas.
+- **Objetos inmutables.** Los datos que entran y salen de la API son `record`, y los valores fijos (`EstadoPedido`, `Rol`) son `enum`.
 
 ## Base de datos
 
@@ -234,6 +272,8 @@ Una migración que ya se ejecutó no se modifica: cada cambio se agrega en una v
   - La base tiene restricciones `CHECK`, `UNIQUE` y claves foráneas como última barrera.
 - **Manejo de errores centralizado.** Un `@RestControllerAdvice` traduce las excepciones a respuestas HTTP. Las excepciones de negocio están organizadas por tipo: las de "no encontrado" responden 404, las de "conflicto" responden 409 y el resto de las de negocio, 400.
 - **Pedidos en una sola transacción.** Si un producto no existe o no tiene stock suficiente, no se descuenta stock de ningún producto del pedido.
+- **El carrito vive en el front hasta que se confirma.** Recién al confirmarlo se crea el pedido y se descuenta el stock. Así un carrito abandonado no deja stock reservado ni datos a medio guardar en la base.
+- **Una categoría con productos no se elimina.** Cada producto tiene que pertenecer a una categoría, así que primero hay que mover o eliminar sus productos; si no, la API responde 409 e indica cuántos productos tiene.
 - **Concurrencia en el stock.**
   - Al crear o cancelar un pedido, las filas de los productos se bloquean (`SELECT ... FOR UPDATE`) en orden por ID. Así dos pedidos simultáneos no venden el mismo stock y no se bloquean entre sí (deadlock).
   - Además, `Producto` tiene un control de versión (`@Version`).
