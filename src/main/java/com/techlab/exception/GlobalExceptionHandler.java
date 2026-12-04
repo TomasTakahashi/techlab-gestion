@@ -40,6 +40,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problema(HttpStatus.CONFLICT, "Conflicto", ex.getMessage());
     }
 
+    @ExceptionHandler(CredencialesInvalidasException.class)
+    public ProblemDetail manejarCredencialesInvalidas(CredencialesInvalidasException ex) {
+        return problema(HttpStatus.UNAUTHORIZED, "No autenticado", ex.getMessage());
+    }
+
     @ExceptionHandler(NegocioException.class)
     public ProblemDetail manejarNegocio(NegocioException ex) {
         return problema(HttpStatus.BAD_REQUEST, "Solicitud inválida", ex.getMessage());

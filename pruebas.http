@@ -2,6 +2,90 @@
 # con la app corriendo, hacé clic en "Send Request" arriba de cada petición.
 
 @base = http://localhost:8080
+@tokenAdmin = {{loginAdmin.response.body.$.token}}
+@tokenCliente = {{registroCliente.response.body.$.token}}
+
+########## Autenticación ##########
+# Ejecutar primero estas dos peticiones: guardan los tokens que usan las demás.
+
+### Iniciar sesión como ADMIN (usuario que se crea al iniciar la app) -> 200
+# @name loginAdmin
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@techlab.com",
+  "password": "admin1234"
+}
+
+### Crear una cuenta de cliente (email distinto en cada ejecución) -> 201
+# @name registroCliente
+POST {{base}}/auth/registro
+Content-Type: application/json
+
+{
+  "email": "cliente{{$timestamp}}@techlab.com",
+  "password": "clave1234"
+}
+
+########## Autenticación: errores ##########
+
+### Contraseña incorrecta -> 401
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@techlab.com",
+  "password": "incorrecta"
+}
+
+### Registrar un email que ya existe -> 409
+POST {{base}}/auth/registro
+Content-Type: application/json
+
+{
+  "email": "admin@techlab.com",
+  "password": "clave1234"
+}
+
+### Registro con datos inválidos -> 400
+POST {{base}}/auth/registro
+Content-Type: application/json
+
+{
+  "email": "no-es-un-email",
+  "password": "123"
+}
+
+### Crear un producto sin token -> 401
+POST {{base}}/productos
+Content-Type: application/json
+
+{
+  "nombre": "Sin token",
+  "precio": 1,
+  "stock": 1,
+  "categoriaId": 1
+}
+
+### Crear un producto con el token de un cliente (rol USER) -> 403
+POST {{base}}/productos
+Authorization: Bearer {{tokenCliente}}
+Content-Type: application/json
+
+{
+  "nombre": "Sin permiso",
+  "precio": 1,
+  "stock": 1,
+  "categoriaId": 1
+}
+
+### Ver pedidos sin token -> 401
+GET {{base}}/pedidos
+
+### Token inválido -> 401
+GET {{base}}/pedidos
+Authorization: Bearer token.invalido
 
 ########## Productos ##########
 # Categorías iniciales (migración V2): 1 Almacenamiento, 2 Audio, 3 Componentes,
@@ -25,6 +109,7 @@ GET {{base}}/productos/valor-inventario
 ### Crear -> 201 con el header Location
 # @name crearProducto
 POST {{base}}/productos
+Authorization: Bearer {{tokenAdmin}}
 Content-Type: application/json
 
 {
@@ -39,6 +124,7 @@ GET {{base}}/productos/{{crearProducto.response.body.$.id}}
 
 ### Crear el mismo nombre con otras mayúsculas y sin acento -> 409
 POST {{base}}/productos
+Authorization: Bearer {{tokenAdmin}}
 Content-Type: application/json
 
 {
@@ -50,6 +136,7 @@ Content-Type: application/json
 
 ### Actualizar -> 200
 PUT {{base}}/productos/{{crearProducto.response.body.$.id}}
+Authorization: Bearer {{tokenAdmin}}
 Content-Type: application/json
 
 {
@@ -61,11 +148,13 @@ Content-Type: application/json
 
 ### Eliminar -> 204
 DELETE {{base}}/productos/{{crearProducto.response.body.$.id}}
+Authorization: Bearer {{tokenAdmin}}
 
 ########## Productos: errores ##########
 
 ### Crear con datos inválidos -> 400 con el detalle de cada campo
 POST {{base}}/productos
+Authorization: Bearer {{tokenAdmin}}
 Content-Type: application/json
 
 {
@@ -75,6 +164,7 @@ Content-Type: application/json
 
 ### Crear con más de 2 decimales -> 400
 POST {{base}}/productos
+Authorization: Bearer {{tokenAdmin}}
 Content-Type: application/json
 
 {
@@ -86,6 +176,7 @@ Content-Type: application/json
 
 ### Crear con un precio que no es número -> 400
 POST {{base}}/productos
+Authorization: Bearer {{tokenAdmin}}
 Content-Type: application/json
 
 {
@@ -103,6 +194,7 @@ GET {{base}}/productos/abc
 
 ### Actualizar un ID inexistente -> 404
 PUT {{base}}/productos/9999
+Authorization: Bearer {{tokenAdmin}}
 Content-Type: application/json
 
 {
@@ -114,9 +206,11 @@ Content-Type: application/json
 
 ### Eliminar un ID inexistente -> 404
 DELETE {{base}}/productos/9999
+Authorization: Bearer {{tokenAdmin}}
 
 ### Crear con una categoría inexistente -> 404
 POST {{base}}/productos
+Authorization: Bearer {{tokenAdmin}}
 Content-Type: application/json
 
 {
@@ -136,6 +230,7 @@ GET {{base}}/categorias
 ### Crear un producto para los pedidos (nombre único en cada ejecución) -> 201
 # @name productoPedido
 POST {{base}}/productos
+Authorization: Bearer {{tokenAdmin}}
 Content-Type: application/json
 
 {
@@ -148,6 +243,7 @@ Content-Type: application/json
 ### Crear un pedido: descuenta 2 unidades del stock -> 201 con el header Location
 # @name crearPedido
 POST {{base}}/pedidos
+Authorization: Bearer {{tokenCliente}}
 Content-Type: application/json
 
 {
@@ -158,9 +254,11 @@ Content-Type: application/json
 
 ### Ver el pedido creado -> 200
 GET {{base}}/pedidos/{{crearPedido.response.body.$.id}}
+Authorization: Bearer {{tokenCliente}}
 
 ### Listar pedidos (el más reciente primero) -> 200
 GET {{base}}/pedidos
+Authorization: Bearer {{tokenCliente}}
 
 ### El stock del producto bajó de 5 a 3 -> 200
 GET {{base}}/productos/{{productoPedido.response.body.$.id}}
@@ -169,6 +267,7 @@ GET {{base}}/productos/{{productoPedido.response.body.$.id}}
 
 ### Más unidades que el stock disponible -> 400 (no se descuenta nada)
 POST {{base}}/pedidos
+Authorization: Bearer {{tokenCliente}}
 Content-Type: application/json
 
 {
@@ -179,6 +278,7 @@ Content-Type: application/json
 
 ### Producto inexistente -> 404
 POST {{base}}/pedidos
+Authorization: Bearer {{tokenCliente}}
 Content-Type: application/json
 
 {
@@ -189,6 +289,7 @@ Content-Type: application/json
 
 ### Producto repetido en el mismo pedido -> 400
 POST {{base}}/pedidos
+Authorization: Bearer {{tokenCliente}}
 Content-Type: application/json
 
 {
@@ -200,6 +301,7 @@ Content-Type: application/json
 
 ### Pedido vacío o cantidad inválida -> 400
 POST {{base}}/pedidos
+Authorization: Bearer {{tokenCliente}}
 Content-Type: application/json
 
 {
@@ -210,20 +312,25 @@ Content-Type: application/json
 
 ### Pedido inexistente -> 404
 GET {{base}}/pedidos/9999
+Authorization: Bearer {{tokenCliente}}
 
 ### Eliminar un producto que figura en pedidos -> 409
 DELETE {{base}}/productos/{{productoPedido.response.body.$.id}}
+Authorization: Bearer {{tokenAdmin}}
 
 ########## Pedidos: cancelación ##########
 
 ### Cancelar el pedido creado: devuelve las 2 unidades al stock -> 200
 PUT {{base}}/pedidos/{{crearPedido.response.body.$.id}}/cancelar
+Authorization: Bearer {{tokenCliente}}
 
 ### El stock del producto volvió a 5 -> 200
 GET {{base}}/productos/{{productoPedido.response.body.$.id}}
 
 ### Cancelar otra vez el mismo pedido -> 409
 PUT {{base}}/pedidos/{{crearPedido.response.body.$.id}}/cancelar
+Authorization: Bearer {{tokenCliente}}
 
 ### Cancelar un pedido inexistente -> 404
 PUT {{base}}/pedidos/9999/cancelar
+Authorization: Bearer {{tokenCliente}}
