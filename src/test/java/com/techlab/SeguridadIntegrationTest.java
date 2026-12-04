@@ -87,6 +87,31 @@ class SeguridadIntegrationTest {
                 .andExpect(status().isOk());
     }
 
+    @Test
+    void unClienteSoloVeSusPedidos() throws Exception {
+        String admin = login("admin@techlab.com", "admin1234");
+        String respuestaProducto = mvc.perform(post("/productos").header(HttpHeaders.AUTHORIZATION, "Bearer " + admin)
+                .contentType(MediaType.APPLICATION_JSON).content(producto()))
+                .andReturn().getResponse().getContentAsString();
+        Integer productoId = JsonPath.read(respuestaProducto, "$.id");
+
+        String duenio = registrarCliente();
+        String respuestaPedido = mvc.perform(post("/pedidos").header(HttpHeaders.AUTHORIZATION, "Bearer " + duenio)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"items\": [{\"productoId\": " + productoId + ", \"cantidad\": 1}]}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        Integer pedidoId = JsonPath.read(respuestaPedido, "$.id");
+        String otro = registrarCliente();
+
+        mvc.perform(get("/pedidos/" + pedidoId).header(HttpHeaders.AUTHORIZATION, "Bearer " + duenio))
+                .andExpect(status().isOk());
+        mvc.perform(get("/pedidos/" + pedidoId).header(HttpHeaders.AUTHORIZATION, "Bearer " + otro))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/pedidos/" + pedidoId).header(HttpHeaders.AUTHORIZATION, "Bearer " + admin))
+                .andExpect(status().isOk());
+    }
+
     private String registrarCliente() throws Exception {
         String email = "cliente-" + UUID.randomUUID() + "@techlab.com";
         String respuesta = mvc.perform(post("/auth/registro").contentType(MediaType.APPLICATION_JSON)

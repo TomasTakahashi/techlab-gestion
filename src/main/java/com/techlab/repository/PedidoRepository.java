@@ -20,12 +20,15 @@ import jakarta.persistence.LockModeType;
 public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
     @Override
-    @EntityGraph(attributePaths = {"lineas", "lineas.producto"})
+    @EntityGraph(attributePaths = {"lineas", "lineas.producto", "usuario"})
     List<Pedido> findAll(Sort sort);
 
     @Override
-    @EntityGraph(attributePaths = {"lineas", "lineas.producto"})
+    @EntityGraph(attributePaths = {"lineas", "lineas.producto", "usuario"})
     Optional<Pedido> findById(Long id);
+
+    @EntityGraph(attributePaths = {"lineas", "lineas.producto", "usuario"})
+    List<Pedido> findByUsuarioEmail(String email, Sort sort);
 
     /**
      * Trae el pedido bloqueando su fila hasta el final de la transacción: si llegan dos

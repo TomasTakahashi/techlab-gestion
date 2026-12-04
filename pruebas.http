@@ -4,9 +4,10 @@
 @base = http://localhost:8080
 @tokenAdmin = {{loginAdmin.response.body.$.token}}
 @tokenCliente = {{registroCliente.response.body.$.token}}
+@tokenOtroCliente = {{registroOtroCliente.response.body.$.token}}
 
 ########## Autenticación ##########
-# Ejecutar primero estas dos peticiones: guardan los tokens que usan las demás.
+# Ejecutar primero estas tres peticiones: guardan los tokens que usan las demás.
 
 ### Iniciar sesión como ADMIN (usuario que se crea al iniciar la app) -> 200
 # @name loginAdmin
@@ -25,6 +26,16 @@ Content-Type: application/json
 
 {
   "email": "cliente{{$timestamp}}@techlab.com",
+  "password": "clave1234"
+}
+
+### Crear una segunda cuenta de cliente, para probar que no ve pedidos ajenos -> 201
+# @name registroOtroCliente
+POST {{base}}/auth/registro
+Content-Type: application/json
+
+{
+  "email": "otro{{$timestamp}}@techlab.com",
   "password": "clave1234"
 }
 
@@ -256,9 +267,25 @@ Content-Type: application/json
 GET {{base}}/pedidos/{{crearPedido.response.body.$.id}}
 Authorization: Bearer {{tokenCliente}}
 
-### Listar pedidos (el más reciente primero) -> 200
+### Listar pedidos del cliente (solo los suyos, el más reciente primero) -> 200
 GET {{base}}/pedidos
 Authorization: Bearer {{tokenCliente}}
+
+### Otro cliente no ve el pedido -> 404
+GET {{base}}/pedidos/{{crearPedido.response.body.$.id}}
+Authorization: Bearer {{tokenOtroCliente}}
+
+### Otro cliente tampoco puede cancelarlo -> 404
+PUT {{base}}/pedidos/{{crearPedido.response.body.$.id}}/cancelar
+Authorization: Bearer {{tokenOtroCliente}}
+
+### El ADMIN ve el pedido de cualquier cliente -> 200
+GET {{base}}/pedidos/{{crearPedido.response.body.$.id}}
+Authorization: Bearer {{tokenAdmin}}
+
+### El ADMIN lista los pedidos de todos los clientes -> 200
+GET {{base}}/pedidos
+Authorization: Bearer {{tokenAdmin}}
 
 ### El stock del producto bajó de 5 a 3 -> 200
 GET {{base}}/productos/{{productoPedido.response.body.$.id}}

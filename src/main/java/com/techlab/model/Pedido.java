@@ -12,9 +12,12 @@ import com.techlab.exception.PedidoYaCanceladoException;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
@@ -43,17 +46,31 @@ public class Pedido {
     @Enumerated(EnumType.STRING)
     private EstadoPedido estado;
 
+    /** Quien hizo el pedido. Es null solo en pedidos anteriores a la autenticación. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "usuario_id")
+    @ToString.Exclude
+    private Usuario usuario;
+
     @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("id")
     @ToString.Exclude
     private List<LineaPedido> lineas = new ArrayList<>();
 
-    public Pedido(LocalDateTime fecha) {
+    public Pedido(LocalDateTime fecha, Usuario usuario) {
         if (fecha == null) {
             throw new IllegalArgumentException("La fecha del pedido es obligatoria");
         }
+        if (usuario == null) {
+            throw new IllegalArgumentException("El usuario del pedido es obligatorio");
+        }
         this.fecha = fecha;
+        this.usuario = usuario;
         this.estado = EstadoPedido.CONFIRMADO;
+    }
+
+    public boolean perteneceA(String email) {
+        return usuario != null && usuario.getEmail().equals(email);
     }
 
     /** Agrega un producto al pedido y descuenta su stock en la misma operación. */
