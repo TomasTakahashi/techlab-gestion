@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import com.techlab.config.OpenApiConfig;
 import com.techlab.dto.PedidoRequest;
 import com.techlab.dto.PedidoResponse;
 import com.techlab.security.UsuarioActual;
@@ -23,11 +24,14 @@ import com.techlab.service.PedidoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
-@Tag(name = "Pedidos", description = "Pedidos de clientes, con control de stock")
+@Tag(name = "Pedidos", description = "Pedidos de clientes, con control de stock. Requieren iniciar sesión")
+@SecurityRequirement(name = OpenApiConfig.SEGURIDAD)
+@ApiResponse(responseCode = "401", description = "Falta el token o no es válido")
 @RestController
 @RequestMapping("/pedidos")
 @RequiredArgsConstructor
@@ -37,6 +41,7 @@ public class PedidoController {
 
     @Operation(summary = "Lista los pedidos",
             description = "Del más reciente al más antiguo. El ADMIN ve todos; cada cliente, solo los suyos.")
+    @ApiResponse(responseCode = "200", description = "Pedidos visibles para el usuario")
     @GetMapping
     public List<PedidoResponse> listar(@Parameter(hidden = true) @AuthenticationPrincipal UserDetails usuario) {
         return pedidoService.listar(UsuarioActual.desde(usuario));

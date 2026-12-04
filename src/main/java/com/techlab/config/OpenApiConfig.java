@@ -8,7 +8,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import io.swagger.v3.oas.annotations.OpenAPIDefinition;
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import io.swagger.v3.oas.annotations.info.Info;
+import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.IntegerSchema;
 import io.swagger.v3.oas.models.media.MediaType;
@@ -19,13 +21,25 @@ import io.swagger.v3.oas.models.media.StringSchema;
 /**
  * Documentación de la API con OpenAPI. Swagger UI queda en /swagger-ui.html y la
  * descripción en JSON en /v3/api-docs.
+ *
+ * <p>El esquema "bearerAuth" agrega el botón Authorize: se pega el token de POST /auth/login
+ * y Swagger lo envía en el header Authorization de los endpoints protegidos.
  */
 @Configuration
 @OpenAPIDefinition(info = @Info(
         title = "TechLab API",
         version = "1.0.0",
         description = "Gestión de productos, categorías y pedidos con control de stock."))
+@SecurityScheme(
+        name = OpenApiConfig.SEGURIDAD,
+        type = SecuritySchemeType.HTTP,
+        scheme = "bearer",
+        bearerFormat = "JWT",
+        description = "Token de POST /auth/login (se pega solo el token, sin la palabra Bearer)")
 public class OpenApiConfig {
+
+    /** Nombre del esquema de seguridad, para usar en @SecurityRequirement. */
+    public static final String SEGURIDAD = "bearerAuth";
 
     private static final String ESQUEMA_ERROR = "Error";
 
@@ -58,17 +72,18 @@ public class OpenApiConfig {
     }
 
     private static Schema<?> esquemaError() {
-        Map<String, Schema> propiedades = new LinkedHashMap<>();
-        propiedades.put("title", new StringSchema().description("Tipo de error"));
-        propiedades.put("status", new IntegerSchema().description("Código HTTP"));
-        propiedades.put("detail", new StringSchema().description("Explicación del error"));
-        propiedades.put("instance", new StringSchema().description("Ruta de la petición"));
-        propiedades.put("errores", new ObjectSchema()
-                .description("Solo en errores de validación: el mensaje de cada campo")
-                .additionalProperties(new StringSchema()));
-        return new ObjectSchema()
-                .description("Error con formato Problem Details (RFC 9457)")
-                .properties(propiedades);
+        ObjectSchema errores = new ObjectSchema();
+        errores.setDescription("Solo en errores de validación: el mensaje de cada campo");
+        errores.setAdditionalProperties(new StringSchema());
+
+        ObjectSchema esquema = new ObjectSchema();
+        esquema.setDescription("Error con formato Problem Details (RFC 9457)");
+        esquema.addProperty("title", new StringSchema().description("Tipo de error"));
+        esquema.addProperty("status", new IntegerSchema().description("Código HTTP"));
+        esquema.addProperty("detail", new StringSchema().description("Explicación del error"));
+        esquema.addProperty("instance", new StringSchema().description("Ruta de la petición"));
+        esquema.addProperty("errores", errores);
+        return esquema;
     }
 
     private static Map<String, Object> ejemplo(String codigo, String detalle) {

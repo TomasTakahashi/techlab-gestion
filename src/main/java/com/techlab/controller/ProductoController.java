@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import com.techlab.config.OpenApiConfig;
 import com.techlab.dto.ProductoConCategoria;
 import com.techlab.dto.ProductoRequest;
 import com.techlab.dto.ProductoResponse;
@@ -25,12 +26,14 @@ import com.techlab.service.ProductoService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
-@Tag(name = "Productos", description = "Catálogo de productos: consultas, alta, modificación y baja")
+@Tag(name = "Productos", description = "Catálogo de productos. Las consultas son públicas; "
+        + "crear, modificar y eliminar requiere el rol ADMIN")
 @RestController
 @RequestMapping("/productos")
 @RequiredArgsConstructor
@@ -87,6 +90,9 @@ public class ProductoController {
     @ApiResponse(responseCode = "400", description = "Datos inválidos")
     @ApiResponse(responseCode = "404", description = "La categoría no existe")
     @ApiResponse(responseCode = "409", description = "Ya existe un producto con ese nombre")
+    @ApiResponse(responseCode = "401", description = "Falta el token o no es válido")
+    @ApiResponse(responseCode = "403", description = "Requiere el rol ADMIN")
+    @SecurityRequirement(name = OpenApiConfig.SEGURIDAD)
     @PostMapping
     public ResponseEntity<ProductoResponse> crear(@Valid @RequestBody ProductoRequest datos) {
         ProductoResponse creado = productoService.crear(datos);
@@ -102,6 +108,9 @@ public class ProductoController {
     @ApiResponse(responseCode = "400", description = "Datos inválidos")
     @ApiResponse(responseCode = "404", description = "El producto o la categoría no existen")
     @ApiResponse(responseCode = "409", description = "Ya existe otro producto con ese nombre")
+    @ApiResponse(responseCode = "401", description = "Falta el token o no es válido")
+    @ApiResponse(responseCode = "403", description = "Requiere el rol ADMIN")
+    @SecurityRequirement(name = OpenApiConfig.SEGURIDAD)
     @PutMapping("/{id}")
     public ProductoResponse actualizar(@PathVariable Long id, @Valid @RequestBody ProductoRequest datos) {
         return productoService.actualizar(id, datos);
@@ -111,6 +120,9 @@ public class ProductoController {
     @ApiResponse(responseCode = "204", description = "Producto eliminado")
     @ApiResponse(responseCode = "404", description = "El producto no existe")
     @ApiResponse(responseCode = "409", description = "El producto figura en pedidos y no se puede eliminar")
+    @ApiResponse(responseCode = "401", description = "Falta el token o no es válido")
+    @ApiResponse(responseCode = "403", description = "Requiere el rol ADMIN")
+    @SecurityRequirement(name = OpenApiConfig.SEGURIDAD)
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void eliminar(@PathVariable Long id) {
