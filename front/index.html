@@ -18,11 +18,29 @@
     </div>
   </header>
 
+  <!-- ===== Sesión ===== -->
+  <section class="sesion" aria-label="Sesión">
+    <form id="form-login" class="form-login" novalidate>
+      <span class="sesion-texto">Ingresá para hacer pedidos (o como admin, para gestionar productos)</span>
+      <input type="email" id="login-email" placeholder="Email" autocomplete="username" aria-label="Email">
+      <input type="password" id="login-password" placeholder="Contraseña" autocomplete="current-password"
+        aria-label="Contraseña">
+      <button type="submit">Ingresar</button>
+      <button type="button" id="btn-registrarse" class="secundario">Crear cuenta</button>
+    </form>
+    <div id="sesion-activa" class="sesion-activa" hidden>
+      <span class="sesion-texto">Sesión iniciada como <strong id="sesion-email"></strong>
+        <span id="sesion-rol" class="etiqueta"></span></span>
+      <button type="button" id="btn-salir" class="secundario">Salir</button>
+    </div>
+  </section>
+
   <p id="mensaje" class="mensaje" role="status" hidden></p>
 
   <main>
     <!-- ===== Productos ===== -->
-    <section class="panel" aria-labelledby="titulo-formulario">
+    <!-- Solo para el rol ADMIN -->
+    <section id="panel-producto" class="panel" aria-labelledby="titulo-formulario" hidden>
       <h2 id="titulo-formulario">Nuevo producto</h2>
 
       <!-- novalidate: las validaciones las informa la API (400) y se muestran en pantalla -->
@@ -53,7 +71,7 @@
       </form>
     </section>
 
-    <section class="panel" aria-labelledby="titulo-productos">
+    <section id="panel-productos" class="panel" aria-labelledby="titulo-productos">
       <div class="encabezado-seccion">
         <h2 id="titulo-productos">Productos</h2>
         <div class="filtros">
@@ -78,8 +96,13 @@
       </div>
     </section>
 
-    <!-- ===== Pedidos ===== -->
-    <section class="panel" aria-labelledby="titulo-nuevo-pedido">
+    <!-- ===== Pedidos (requieren iniciar sesión) ===== -->
+    <section id="aviso-pedidos" class="panel aviso">
+      <h2>Pedidos</h2>
+      <p>Iniciá sesión o creá una cuenta para hacer pedidos y ver los tuyos.</p>
+    </section>
+
+    <section id="panel-nuevo-pedido" class="panel" aria-labelledby="titulo-nuevo-pedido" hidden>
       <h2 id="titulo-nuevo-pedido">Nuevo pedido</h2>
 
       <form id="form-item" novalidate>
@@ -104,7 +127,7 @@
       <button type="button" id="btn-confirmar-pedido" disabled>Confirmar pedido</button>
     </section>
 
-    <section class="panel" aria-labelledby="titulo-pedidos">
+    <section id="panel-pedidos" class="panel" aria-labelledby="titulo-pedidos" hidden>
       <h2 id="titulo-pedidos">Pedidos</h2>
       <div id="lista-pedidos" class="pedidos"></div>
     </section>

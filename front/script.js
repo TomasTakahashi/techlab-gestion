@@ -9,6 +9,11 @@ const fechaHora = new Intl.DateTimeFormat('es-AR', { dateStyle: 'short', timeSty
 
 const $ = (id) => document.getElementById(id);
 
+// La sesión (token JWT, email, rol y vencimiento) se guarda en el navegador para no
+// tener que ingresar de nuevo al recargar la página.
+const CLAVE_SESION = 'techlab.sesion';
+let sesion = leerSesion();
+
 let categorias = [];
 let productos = [];     // lo que muestra la tabla (con filtros aplicados)
 let catalogo = [];      // todos los productos, para armar pedidos
@@ -16,14 +21,21 @@ let itemsPedido = [];   // [{ producto, cantidad }]
 
 // ===================== Comunicación con la API =====================
 
-/** Hace la petición y devuelve el JSON; si la API responde un error, lanza su mensaje. */
+/**
+ * Hace la petición y devuelve el JSON; si la API responde un error, lanza su mensaje.
+ * Si hay sesión, envía el token en el header Authorization.
+ */
 async function api(ruta, opciones = {}) {
+  const headers = {};
+  if (opciones.body) {
+    headers['Content-Type'] = 'application/json';
+  }
+  if (sesion) {
+    headers.Authorization = `Bearer ${sesion.token}`;
+  }
   let respuesta;
   try {
-    respuesta = await fetch(API + ruta, {
-      ...opciones,
-      headers: opciones.body ? { 'Content-Type': 'application/json' } : undefined,
-    });
+    respuesta = await fetch(API + ruta, { ...opciones, headers });
   } catch {
     throw new Error(`No se pudo conectar con la API en ${API}. ¿Está corriendo?`);
   }
@@ -31,6 +43,10 @@ async function api(ruta, opciones = {}) {
     return null;
   }
   const cuerpo = await respuesta.json().catch(() => null);
+  if (respuesta.status === 401 && sesion && !ruta.startsWith('/auth/')) {
+    // El token venció o ya no es válido: se cierra la sesión local.
+    cerrarSesion();
+  }
   if (!respuesta.ok) {
     throw new Error(mensajeDeError(cuerpo, respuesta.status));
   }
@@ -38,7 +54,7 @@ async function api(ruta, opciones = {}) {
 }
 
 // Orden en que se muestran los errores por campo: el mismo del formulario.
-const ORDEN_CAMPOS = ['nombre', 'precio', 'stock', 'categoriaId', 'items'];
+const ORDEN_CAMPOS = ['email', 'password', 'nombre', 'precio', 'stock', 'categoriaId', 'items'];
 const posicion = (campo) => {
   const indice = ORDEN_CAMPOS.findIndex((nombre) => campo.startsWith(nombre));
   return indice === -1 ? ORDEN_CAMPOS.length : indice;
@@ -53,6 +69,80 @@ function mensajeDeError(problema, estado) {
     .sort(([a], [b]) => posicion(a) - posicion(b))
     .map(([, mensaje]) => mensaje);
   return errores.length ? errores.join(' · ') : (problema.detail ?? `Error ${estado}`);
+}
+
+// ===================== Sesión =====================
+
+function leerSesion() {
+  try {
+    const guardada = JSON.parse(localStorage.getItem(CLAVE_SESION));
+    if (guardada && new Date(guardada.vence) > new Date()) {
+      return guardada;
+    }
+  } catch {
+    // Sin acceso al almacenamiento o dato corrupto: se sigue sin sesión.
+  }
+  localStorage.removeItem(CLAVE_SESION);
+  return null;
+}
+
+function iniciarSesion({ token, email, rol, vence }) {
+  sesion = { token, email, rol, vence };
+  try {
+    localStorage.setItem(CLAVE_SESION, JSON.stringify(sesion));
+  } catch {
+    // Si el navegador no deja guardar, la sesión dura hasta recargar la página.
+  }
+  actualizarVista();
+}
+
+function cerrarSesion() {
+  sesion = null;
+  localStorage.removeItem(CLAVE_SESION);
+  itemsPedido = [];
+  $('lista-pedidos').innerHTML = '';
+  limpiarFormulario();
+  actualizarVista();
+}
+
+const esAdmin = () => sesion?.rol === 'ADMIN';
+
+/** Muestra u oculta cada parte de la página según haya sesión y según el rol. */
+function actualizarVista() {
+  $('form-login').hidden = Boolean(sesion);
+  $('sesion-activa').hidden = !sesion;
+  if (sesion) {
+    $('sesion-email').textContent = sesion.email;
+    $('sesion-rol').textContent = sesion.rol;
+  }
+  document.body.classList.toggle('es-admin', esAdmin());
+  $('panel-producto').hidden = !esAdmin();
+  $('aviso-pedidos').hidden = Boolean(sesion);
+  $('panel-nuevo-pedido').hidden = !sesion;
+  $('panel-pedidos').hidden = !sesion;
+  mostrarProductos();
+  mostrarItems();
+}
+
+async function autenticar(evento, ruta) {
+  evento?.preventDefault();
+  const datos = { email: $('login-email').value, password: $('login-password').value };
+  try {
+    const respuesta = await api(ruta, { method: 'POST', body: JSON.stringify(datos) });
+    $('form-login').reset();
+    iniciarSesion(respuesta);
+    mostrarMensaje(ruta === '/auth/registro'
+      ? `Cuenta creada. Sesión iniciada como ${respuesta.email}.`
+      : `Sesión iniciada como ${respuesta.email}.`);
+    await refrescar();
+  } catch (error) {
+    mostrarError(error);
+  }
+}
+
+function salir() {
+  cerrarSesion();
+  mostrarMensaje('Sesión cerrada.');
 }
 
 // ===================== Utilidades =====================
@@ -124,7 +214,9 @@ async function cargarValorInventario() {
 }
 
 async function cargarPedidos() {
-  mostrarPedidos(await api('/pedidos'));
+  if (sesion) {
+    mostrarPedidos(await api('/pedidos'));
+  }
 }
 
 async function refrescar() {
@@ -145,9 +237,9 @@ function mostrarProductos() {
       <td><span class="etiqueta">${escapar(p.categoria.nombre)}</span></td>
       <td class="num">${moneda.format(p.precio)}</td>
       <td class="num ${p.stock === 0 ? 'sin-stock' : ''}">${p.stock}</td>
-      <td class="acciones">
+      <td class="acciones">${esAdmin() ? `
         <button type="button" class="enlace" data-accion="editar" data-id="${p.id}">Editar</button>
-        <button type="button" class="enlace peligro" data-accion="eliminar" data-id="${p.id}">Eliminar</button>
+        <button type="button" class="enlace peligro" data-accion="eliminar" data-id="${p.id}">Eliminar</button>` : ''}
       </td>
     </tr>`).join('');
 }
@@ -274,6 +366,7 @@ function mostrarPedidos(pedidos) {
         <strong>Pedido #${pedido.id}</strong>
         <span class="estado ${pedido.estado.toLowerCase()}">${pedido.estado === 'CANCELADO' ? 'Cancelado' : 'Confirmado'}</span>
         <time datetime="${pedido.fecha}">${fechaHora.format(new Date(pedido.fecha))}</time>
+        ${esAdmin() ? `<span class="pedido-usuario">${escapar(pedido.usuario ?? 'Sin usuario')}</span>` : ''}
       </header>
       <ul>
         ${pedido.lineas.map((linea) => `
@@ -305,6 +398,10 @@ async function cancelarPedido(id) {
 }
 
 // ===================== Eventos =====================
+
+$('form-login').addEventListener('submit', (evento) => autenticar(evento, '/auth/login'));
+$('btn-registrarse').addEventListener('click', () => autenticar(null, '/auth/registro'));
+$('btn-salir').addEventListener('click', salir);
 
 $('form-producto').addEventListener('submit', guardarProducto);
 $('btn-cancelar-edicion').addEventListener('click', limpiarFormulario);
@@ -349,10 +446,10 @@ $('lista-pedidos').addEventListener('click', (evento) => {
 // ===================== Inicio =====================
 
 async function iniciar() {
+  actualizarVista();
   try {
     await cargarCategorias();
     await refrescar();
-    mostrarItems();
   } catch (error) {
     mostrarError(error);
   }
